@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet } from 'react-native';
 import { ref, push, onValue, remove } from 'firebase/database';
-import { database, auth } from '../config/firebase';
+import { db, auth } from '../config/firebase';
 
 export default function ForumScreen() {
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
 
   useEffect(() => {
-    const messagesRef = ref(database, 'forum/messages');
+  const messagesRef = ref(db, 'forum/messages');
     const unsubscribe = onValue(messagesRef, (snapshot) => {
       const data = snapshot.val();
       if (data) {
@@ -21,7 +21,7 @@ export default function ForumScreen() {
 
   const sendMessage = async () => {
     if (!newMessage.trim()) return;
-    const messagesRef = ref(database, 'forum/messages');
+  const messagesRef = ref(db, 'forum/messages');
     await push(messagesRef, {
       text: newMessage,
       sender: auth.currentUser?.displayName || 'Anonymous',
@@ -33,7 +33,7 @@ export default function ForumScreen() {
 
   const deleteMessage = async (messageId, userId) => {
     if (auth.currentUser?.uid === userId) {
-      await remove(ref(database, `forum/messages/${messageId}`));
+  await remove(ref(db, `forum/messages/${messageId}`));
     }
   };
 
