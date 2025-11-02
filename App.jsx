@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './src/config/firebase';
+
 // Import screens
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
@@ -27,6 +28,21 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  // Example logout function you can pass to screens needing logout
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      // No manual navigation needed here; user state change will automatically switch screens
+    } catch (error) {
+      alert('Error signing out: ' + error.message);
+    }
+  };
+
+  if (loading) {
+    // Optional: render a loading splash or spinner while checking auth state
+    return null;
+  }
+
   return (
     <>
       <NavigationContainer>
@@ -39,7 +55,9 @@ export default function App() {
         >
           {user ? (
             <>
-              <Stack.Screen name="Home" component={HomeScreen} />
+              <Stack.Screen name="Home">
+                {(props) => <HomeScreen {...props} onLogout={handleLogout} />}
+              </Stack.Screen>
               <Stack.Screen name="Weather" component={WeatherScreen} />
               <Stack.Screen name="CropSuggest" component={CropSuggestScreen} />
               <Stack.Screen name="Forum" component={ForumScreen} />
@@ -47,7 +65,11 @@ export default function App() {
             </>
           ) : (
             <>
-              <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+              <Stack.Screen
+                name="Login"
+                component={LoginScreen}
+                options={{ headerShown: false }}
+              />
               <Stack.Screen name="Register" component={RegisterScreen} />
             </>
           )}

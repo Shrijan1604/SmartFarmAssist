@@ -2,13 +2,17 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { auth } from '../config/firebase';
 
-export default function ProfileScreen({ navigation }) {
+export default function ProfileScreen({ navigation, onLogout }) {
   const user = auth.currentUser;
 
   const handleLogout = async () => {
     try {
       await auth.signOut();
-      navigation.replace('Login');
+      // Removed manual navigation to 'Login'
+      // navigation.replace('Login');  // DO NOT USE THIS LINE
+      if (onLogout) {
+        onLogout(); // Optionally notify parent if needed
+      }
     } catch (error) {
       Alert.alert('Error', error.message);
     }

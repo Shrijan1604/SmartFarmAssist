@@ -19,18 +19,25 @@ export default function RegisterScreen({ navigation }) {
 
     setLoading(true);
     try {
+      // Create user account
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
+
+      // Update display name
       await updateProfile(user, { displayName: name });
 
+      // Save user details in Realtime Database
       await set(ref(database, `users/${user.uid}`), {
         name,
         email,
         region: region || 'Not specified',
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       });
 
       Alert.alert('Success', 'Account created successfully!');
+
+      // Navigate to Login screen after registration
+      navigation.replace('Login');
     } catch (error) {
       Alert.alert('Registration Failed', error.message);
     } finally {
@@ -57,6 +64,7 @@ export default function RegisterScreen({ navigation }) {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        autoCapitalize="none"
       />
       <TextInput
         style={styles.input}
@@ -82,5 +90,5 @@ const styles = StyleSheet.create({
   input: { backgroundColor: '#FFF', padding: 15, borderRadius: 8, marginBottom: 15, fontSize: 16 },
   button: { backgroundColor: '#4CAF50', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 10 },
   buttonText: { color: '#FFF', fontSize: 18, fontWeight: 'bold' },
-  link: { color: '#4CAF50', textAlign: 'center', marginTop: 20, fontSize: 16 }
+  link: { color: '#4CAF50', textAlign: 'center', marginTop: 20, fontSize: 16 },
 });
