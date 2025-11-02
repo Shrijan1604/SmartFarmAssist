@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { getWeatherData } from '../services/WeatherService';
+import { WEATHER_API_KEY } from '@env';  // Import API key from env
 
 export default function WeatherScreen() {
   const [weather, setWeather] = useState(null);
@@ -17,17 +17,49 @@ export default function WeatherScreen() {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
         alert('Location permission denied');
+        setLoading(false);
         return;
       }
 
       const location = await Location.getCurrentPositionAsync({});
-      const data = await getWeatherData(location.coords.latitude, location.coords.longitude);
-      setWeather(data);
+
+      const url = `https://api.openweathermap.org/data/2.5/weather?lat=${location.coords.latitude}&lon=${location.coords.longitude}&appid=${WEATHER_API_KEY}&units=metric`;
+
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`API error: ${response.status}`);
+
+      const data = await response.json();
+
+      // Map OpenWeatherMap data to your UI format
+      const weatherData = {
+        name: data.name,
+        temp: data.main.temp,
+        humidity: data.main.humidity,
+        windSpeed: data.wind.speed,
+        description: data.weather[0].description,
+        icon: mapIcon(data.weather[0].icon),
+        alerts: data.alerts ? data.alerts.map(a => a.event) : [],
+      };
+
+      setWeather(weatherData);
     } catch (error) {
       console.error('Weather fetch error:', error);
+      alert('Failed to fetch weather data.');
     } finally {
       setLoading(false);
     }
+  };
+
+  // Map OpenWeatherMap icon codes to Ionicons names (basic example)
+  const mapIcon = (iconCode) => {
+    if (iconCode.startsWith('01')) return 'sunny';
+    if (iconCode.startsWith('02')) return 'partly-sunny';
+    if (iconCode.startsWith('03') || iconCode.startsWith('04')) return 'cloudy';
+    if (iconCode.startsWith('09') || iconCode.startsWith('10')) return 'rainy';
+    if (iconCode.startsWith('11')) return 'thunderstorm';
+    if (iconCode.startsWith('13')) return 'snow';
+    if (iconCode.startsWith('50')) return 'cloud-outline'; // mist/fog
+    return 'partly-sunny';
   };
 
   if (loading) {
@@ -88,5 +120,5 @@ const styles = StyleSheet.create({
   detailText: { marginLeft: 10, fontSize: 16 },
   alertsContainer: { backgroundColor: '#FFF3CD', padding: 15, margin: 20, borderRadius: 8 },
   alertTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10 },
-  alertText: { fontSize: 14, color: '#333', marginVertical: 5 }
+  alertText: { fontSize: 14, color: '#333', marginVertical: 5 },
 });

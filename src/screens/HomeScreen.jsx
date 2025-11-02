@@ -8,7 +8,7 @@ export default function HomeScreen({ navigation }) {
     { title: 'Crop Disease Detection', icon: 'leaf-outline', screen: 'DiseaseDetection', color: '#4CAF50' },
     { title: 'Weather & Alerts', icon: 'cloud-outline', screen: 'Weather', color: '#2196F3' },
     { title: 'Crop Recommendations', icon: 'bulb-outline', screen: 'CropSuggest', color: '#FF9800' },
-    { title: 'Farmer Forum', icon: 'chatbubbles-outline', screen: 'Forum', color: '#9C27B0' }
+    { title: 'Farmer Forum', icon: 'chatbubbles-outline', screen: 'ChatSelector', color: '#9C27B0' }
   ];
 
   return (

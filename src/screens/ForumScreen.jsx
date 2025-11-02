@@ -3,25 +3,29 @@ import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet } from 'r
 import { ref, push, onValue, remove } from 'firebase/database';
 import { db, auth } from '../config/firebase';
 
-export default function ForumScreen() {
+export default function ForumScreen({ route }) {
+  const roomId = route?.params?.roomId || 'general'; // Defaults to 'general' room
+
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
 
   useEffect(() => {
-  const messagesRef = ref(db, 'forum/messages');
+    const messagesRef = ref(db, `forum/${roomId}/messages`);
     const unsubscribe = onValue(messagesRef, (snapshot) => {
       const data = snapshot.val();
       if (data) {
         const messageList = Object.keys(data).map(key => ({ id: key, ...data[key] }));
         setMessages(messageList.sort((a, b) => b.timestamp - a.timestamp));
+      } else {
+        setMessages([]);
       }
     });
     return () => unsubscribe();
-  }, []);
+  }, [roomId]);
 
   const sendMessage = async () => {
     if (!newMessage.trim()) return;
-  const messagesRef = ref(db, 'forum/messages');
+    const messagesRef = ref(db, `forum/${roomId}/messages`);
     await push(messagesRef, {
       text: newMessage,
       sender: auth.currentUser?.displayName || 'Anonymous',
@@ -33,7 +37,7 @@ export default function ForumScreen() {
 
   const deleteMessage = async (messageId, userId) => {
     if (auth.currentUser?.uid === userId) {
-  await remove(ref(db, `forum/messages/${messageId}`));
+      await remove(ref(db, `forum/${roomId}/messages/${messageId}`));
     }
   };
 
