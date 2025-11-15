@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useThemeNW } from '../context/ThemeContextNativeWind';
 import { ref, push, onValue, remove } from 'firebase/database';
 import { db, auth } from '../config/firebase';
 
@@ -10,6 +11,7 @@ export default function ForumScreen({ route }) {
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const insets = useSafeAreaInsets();
+  const { theme } = useThemeNW();
 
   useEffect(() => {
     const messagesRef = ref(db, `forum/${roomId}/messages`);
@@ -44,7 +46,7 @@ export default function ForumScreen({ route }) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
       <FlatList
         data={messages}
         inverted
@@ -52,8 +54,11 @@ export default function ForumScreen({ route }) {
         contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 10, 20) }}
         renderItem={({ item }) => {
           const isMine = item.userId === auth.currentUser?.uid;
+          const isDark = theme === 'dark';
+          const bubbleStyle = [styles.messageBubble, isMine ? styles.myBubble : styles.theirBubble, isDark && (isMine ? styles.myBubbleDark : styles.theirBubbleDark)];
+          const containerStyle = [styles.messageRow, isMine ? styles.messageRowRight : styles.messageRowLeft];
           return (
-            <View style={[styles.messageRow, isMine ? styles.messageRowRight : styles.messageRowLeft]}>
+            <View style={containerStyle}>
               <TouchableOpacity
                 activeOpacity={0.85}
                 onLongPress={() => {
@@ -63,24 +68,25 @@ export default function ForumScreen({ route }) {
                     { text: 'Delete', style: 'destructive', onPress: () => deleteMessage(item.id, item.userId) }
                   ]);
                 }}
-                style={[styles.messageBubble, isMine ? styles.myBubble : styles.theirBubble]}
+                style={bubbleStyle}
               >
                 <Text style={[styles.sender, isMine ? styles.mySender : styles.theirSender]}>{item.sender}</Text>
-                <Text style={styles.messageText}>{item.text}</Text>
+                <Text style={[styles.messageText, isDark ? styles.darkText : null]}>{item.text}</Text>
                 <View style={styles.metaRow}>
-                  <Text style={styles.timestamp}>{new Date(item.timestamp).toLocaleString()}</Text>
+                  <Text style={[styles.timestamp, isDark ? styles.darkMeta : null]}>{new Date(item.timestamp).toLocaleString()}</Text>
                 </View>
               </TouchableOpacity>
             </View>
           );
         }}
       />
-      <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, 12) }, theme === 'dark' ? styles.darkInputContainer : null]}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
           value={newMessage}
           onChangeText={setNewMessage}
           placeholder="Type your message..."
+          placeholderTextColor={theme === 'dark' ? '#CCC' : '#666'}
         />
         <TouchableOpacity style={styles.sendButton} onPress={sendMessage}>
           <Text style={styles.sendButtonText}>Send</Text>
@@ -92,21 +98,28 @@ export default function ForumScreen({ route }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F5F5' },
+  darkBg: { backgroundColor: '#121212' },
   messageRow: { flexDirection: 'row', paddingHorizontal: 10, marginVertical: 5 },
   messageRowLeft: { justifyContent: 'flex-start' },
   messageRowRight: { justifyContent: 'flex-end' },
   messageBubble: { maxWidth: '80%', padding: 12, borderRadius: 12, shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 1, elevation: 1 },
   myBubble: { backgroundColor: '#DCF8C6', alignSelf: 'flex-end' },
   theirBubble: { backgroundColor: '#FFF', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#EEE' },
+  myBubbleDark: { backgroundColor: '#0b8043' },
+  theirBubbleDark: { backgroundColor: '#2A2A2A', borderColor: '#333' },
   sender: { fontWeight: 'bold', marginBottom: 4 },
   mySender: { color: '#155724' },
   theirSender: { color: '#4CAF50' },
   messageText: { fontSize: 16, color: '#333' },
+  darkText: { color: '#EEE' },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
   timestamp: { fontSize: 12, color: '#999' },
+  darkMeta: { color: '#CCC' },
   deleteText: { color: 'red', marginLeft: 10, fontSize: 12 },
   inputContainer: { flexDirection: 'row', padding: 10, backgroundColor: '#FFF' },
-  input: { flex: 1, borderWidth: 1, borderColor: '#DDD', borderRadius: 8, padding: 10, marginRight: 10 },
+  darkInputContainer: { backgroundColor: '#1E1E1E' },
+  input: { flex: 1, borderWidth: 1, borderColor: '#DDD', borderRadius: 8, padding: 10, marginRight: 10, color: '#333' },
+  darkInput: { backgroundColor: '#2A2A2A', color: '#FFF', borderColor: '#333' },
   sendButton: { backgroundColor: '#4CAF50', paddingHorizontal: 20, justifyContent: 'center', borderRadius: 8 },
   sendButtonText: { color: '#FFF', fontWeight: 'bold' }
 });

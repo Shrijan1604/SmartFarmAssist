@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from 'react-native';
 import { recommendCrops } from '../utils/cropRecommendations';
+import { useThemeNW } from '../context/ThemeContextNativeWind';
 
 export default function CropSuggestScreen() {
+  const { theme } = useThemeNW();
   const [region, setRegion] = useState('');
   const [recommendations, setRecommendations] = useState([]);
 
@@ -13,11 +15,12 @@ export default function CropSuggestScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Crop Recommendations</Text>
+    <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
+      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>Crop Recommendations</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
         placeholder="Enter your region (e.g., Maharashtra)"
+        placeholderTextColor={theme === 'dark' ? '#999' : '#999'}
         value={region}
         onChangeText={setRegion}
       />
@@ -29,8 +32,8 @@ export default function CropSuggestScreen() {
         data={recommendations}
         keyExtractor={(item, idx) => String(idx)}
         renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.cropName}>{item}</Text>
+          <View style={[styles.card, theme === 'dark' ? styles.darkCard : null]}>
+            <Text style={[styles.cropName, theme === 'dark' ? styles.darkText : null]}>{item}</Text>
           </View>
         )}
       />
@@ -46,5 +49,9 @@ const styles = StyleSheet.create({
   buttonText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
   card: { backgroundColor: '#FFF', padding: 15, borderRadius: 8, marginBottom: 10 },
   cropName: { fontSize: 18, fontWeight: 'bold', color: '#333' },
-  desc: { marginTop: 5, color: '#555' }
+  desc: { marginTop: 5, color: '#555' },
+  darkBg: { backgroundColor: '#121212' },
+  darkCard: { backgroundColor: '#1E1E1E' },
+  darkText: { color: '#FFF' },
+  darkInput: { backgroundColor: '#2A2A2A', color: '#FFF', borderColor: '#333' }
 });
