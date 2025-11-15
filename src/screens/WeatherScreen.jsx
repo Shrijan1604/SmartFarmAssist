@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import { WEATHER_API_KEY } from '@env';  // Import API key from env
+import { WEATHER_API_KEY } from '@env';
+import { useThemeNW } from '../context/ThemeContextNativeWind';
 
 export default function WeatherScreen() {
+  const { theme } = useThemeNW();
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -64,40 +66,40 @@ export default function WeatherScreen() {
 
   if (loading) {
     return (
-      <View style={styles.centered}>
+      <View style={[styles.centered, theme === 'dark' ? styles.darkBg : null]}>
         <ActivityIndicator size="large" color="#4CAF50" />
-        <Text style={styles.loadingText}>Fetching weather data...</Text>
+        <Text style={[styles.loadingText, theme === 'dark' ? styles.darkText : null]}>Fetching weather data...</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
       {weather && (
         <>
-          <View style={styles.currentWeather}>
-            <Text style={styles.city}>{weather.name}</Text>
+          <View style={[styles.currentWeather, theme === 'dark' ? styles.darkCard : null]}>
+            <Text style={[styles.city, theme === 'dark' ? styles.darkText : null]}>{weather.name}</Text>
             <Ionicons name={weather.icon} size={80} color="#4CAF50" />
-            <Text style={styles.temp}>{Math.round(weather.temp)}°C</Text>
-            <Text style={styles.description}>{weather.description}</Text>
+            <Text style={[styles.temp, theme === 'dark' ? { color: '#FFF' } : null]}>{Math.round(weather.temp)}°C</Text>
+            <Text style={[styles.description, theme === 'dark' ? styles.darkText : null]}>{weather.description}</Text>
           </View>
 
-          <View style={styles.details}>
+          <View style={[styles.details, theme === 'dark' ? styles.darkCard : null]}>
             <View style={styles.detailItem}>
               <Ionicons name="water-outline" size={24} color="#2196F3" />
-              <Text style={styles.detailText}>Humidity: {weather.humidity}%</Text>
+              <Text style={[styles.detailText, theme === 'dark' ? styles.darkText : null]}>Humidity: {weather.humidity}%</Text>
             </View>
             <View style={styles.detailItem}>
               <Ionicons name="speedometer-outline" size={24} color="#FF9800" />
-              <Text style={styles.detailText}>Wind: {weather.windSpeed} km/h</Text>
+              <Text style={[styles.detailText, theme === 'dark' ? styles.darkText : null]}>Wind: {weather.windSpeed} km/h</Text>
             </View>
           </View>
 
           {weather.alerts && weather.alerts.length > 0 && (
-            <View style={styles.alertsContainer}>
-              <Text style={styles.alertTitle}>⚠ Weather Alerts</Text>
+            <View style={[styles.alertsContainer, theme === 'dark' ? styles.darkAlertContainer : null]}>
+              <Text style={[styles.alertTitle, theme === 'dark' ? styles.darkText : null]}>⚠ Weather Alerts</Text>
               {weather.alerts.map((alert, index) => (
-                <Text key={index} style={styles.alertText}>{alert}</Text>
+                <Text key={index} style={[styles.alertText, theme === 'dark' ? styles.darkAlertText : null]}>{alert}</Text>
               ))}
             </View>
           )}
@@ -121,4 +123,9 @@ const styles = StyleSheet.create({
   alertsContainer: { backgroundColor: '#FFF3CD', padding: 15, margin: 20, borderRadius: 8 },
   alertTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 10 },
   alertText: { fontSize: 14, color: '#333', marginVertical: 5 },
+  darkBg: { backgroundColor: '#121212' },
+  darkCard: { backgroundColor: '#1E1E1E' },
+  darkText: { color: '#FFF' },
+  darkAlertContainer: { backgroundColor: '#332701' },
+  darkAlertText: { color: '#FFF' },
 });
