@@ -1,5 +1,7 @@
 import { initializeApp } from "firebase/app";
-import { initializeAuth, getReactNativePersistence } from "firebase/auth";
+import { initializeAuth, getAuth } from "firebase/auth";
+// In React Native, import the RN-specific persistence helper from this path
+import { getReactNativePersistence } from "firebase/auth/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getDatabase } from "firebase/database";
 import {
@@ -16,7 +18,7 @@ import {
   FIREBASE_MESSAGING_SENDER_ID,
   FIREBASE_APP_ID,
   FIREBASE_DATABASE_URL,       
-} from "@env";
+} from ".env";
 
 const firebaseConfig = {
   apiKey: FIREBASE_API_KEY,
@@ -30,9 +32,16 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 
-const auth = initializeAuth(app, {
-  persistence: getReactNativePersistence(AsyncStorage),
-});
+// Ensure we only initialize auth once; fall back to getAuth if already initialized
+let auth;
+try {
+  auth = initializeAuth(app, {
+    persistence: getReactNativePersistence(AsyncStorage),
+  });
+} catch (e) {
+  // If initializeAuth was already called (e.g., Fast Refresh), reuse existing instance
+  auth = getAuth(app);
+}
 
 const db = getDatabase(app);
 
