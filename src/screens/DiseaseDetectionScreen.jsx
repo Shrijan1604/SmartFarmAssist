@@ -1,620 +1,201 @@
-// DiseaseDetectionScreen.jsx
-// React Native screen component for disease detection using camera/gallery
-
-import React, { useState, useEffect } from 'react';
+// src/screens/DiseaseDetectionScreen.jsx
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
   Image,
   TouchableOpacity,
   ActivityIndicator,
-  ScrollView,
   Alert,
   StyleSheet,
-  Dimensions,
+  ScrollView,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import DiseaseDetectionService from '../services/DiseaseDetectionService';
 
-const { width: screenWidth } = Dimensions.get('window');
-
-const DiseaseDetectionScreen = () => {
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [prediction, setPrediction] = useState(null);
+export default function DiseaseDetectionScreen() {
+  const [imageUri, setImageUri] = useState(null);
+  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [modelLoading, setModelLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  /**
-   * Initialize model on component mount
-   */
-  useEffect(() => {
-    initializeModel();
-    return () => {
-      // Cleanup: dispose model when component unmounts
-      DiseaseDetectionService.disposeModel();
-    };
+  const baseUrlInfo = useMemo(() => {
+    const url = DiseaseDetectionService.NGROK_BASE_URL;
+    return { url };
   }, []);
 
-  /**
-   * Initialize TensorFlow and load the model
-   */
-  const initializeModel = async () => {
-    try {
-      setModelLoading(true);
-      setError(null);
-      
-      console.log('Initializing TensorFlow...');
-      await DiseaseDetectionService.initializeTensorFlow();
-      
-      console.log('Loading disease detection model...');
-      await DiseaseDetectionService.loadModel();
-      
-      console.log('Model loaded successfully!');
-      setModelLoading(false);
-    } catch (err) {
-      console.error('Model initialization error:', err);
-      setError(err.message || 'Failed to load disease detection model. Please restart the app.');
-      setModelLoading(false);
-      
-      // Show alert for critical error
-      Alert.alert(
-        'Model Loading Failed',
-        'The disease detection model could not be loaded. Please restart the app and try again.',
-        [
-          { text: 'Retry', onPress: initializeModel },
-          { text: 'OK', style: 'cancel' },
-        ]
-      );
-    }
-  };
-
-  /**
-   * Request camera and media library permissions
-   */
   const requestPermissions = async () => {
-    try {
-      const cameraPermission = await ImagePicker.requestCameraPermissionsAsync();
-      const mediaLibraryPermission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-      if (
-        cameraPermission.status !== 'granted' ||
-        mediaLibraryPermission.status !== 'granted'
-      ) {
-        Alert.alert(
-          'Permissions Required',
-          'Camera and media library permissions are needed to use this feature.'
-        );
-        return false;
-      }
-      return true;
-    } catch (err) {
-      console.error('Permission request error:', err);
-      Alert.alert('Permission Error', 'Failed to request permissions');
+    const cam = await ImagePicker.requestCameraPermissionsAsync();
+    const lib = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (cam.status !== 'granted' || lib.status !== 'granted') {
+      Alert.alert('Permissions required', 'Allow camera and media library access.');
       return false;
     }
+    return true;
   };
 
-  /**
-   * Open camera and take a photo
-   */
-  const takeCameraPhoto = async () => {
-    const hasPermission = await requestPermissions();
-    if (!hasPermission) return;
-
-    try {
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-        base64: true,
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        setSelectedImage(asset.uri);
-        setPrediction(null);
-        await predictDisease(asset);
-      }
-    } catch (err) {
-      console.error('Camera error:', err);
-      Alert.alert('Camera Error', 'Failed to open camera');
+  const pickFromGallery = async () => {
+    if (!(await requestPermissions())) return;
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.9,
+    });
+    if (!res.canceled && res.assets?.[0]?.uri) {
+      setImageUri(res.assets[0].uri);
+      setResult(null);
+      setError(null);
     }
   };
 
-  /**
-   * Open gallery and select an image
-   */
-  const selectImageFromGallery = async () => {
-    const hasPermission = await requestPermissions();
-    if (!hasPermission) return;
-
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-        base64: true,
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        setSelectedImage(asset.uri);
-        setPrediction(null);
-        await predictDisease(asset);
-      }
-    } catch (err) {
-      console.error('Gallery error:', err);
-      Alert.alert('Gallery Error', 'Failed to open gallery');
+  const takePhoto = async () => {
+    if (!(await requestPermissions())) return;
+    const res = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.9,
+    });
+    if (!res.canceled && res.assets?.[0]?.uri) {
+      setImageUri(res.assets[0].uri);
+      setResult(null);
+      setError(null);
     }
   };
 
-  /**
-   * Run disease prediction on selected image
-   */
-  const predictDisease = async (imageUri) => {
+  const clearImage = () => {
+    setImageUri(null);
+    setResult(null);
+    setError(null);
+  };
+
+  const analyze = async () => {
+    if (!imageUri) {
+      Alert.alert('No image', 'Please select or capture an image first.');
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
-      setPrediction(null);
-
-      const result = await DiseaseDetectionService.predictDisease(imageUri, {
-        imageWidth: 224,
-        imageHeight: 224,
-        confidenceThreshold: 0.5,
+      const data = await DiseaseDetectionService.sendImage(imageUri);
+      setResult({
+        predicted_class: data.predicted_class,
+        confidence: data.confidence,
       });
-
-      setPrediction(result);
-    } catch (err) {
-      console.error('Prediction error:', err);
-      setError(err.message || 'Failed to predict disease');
-      Alert.alert('Prediction Error', err.message || 'Failed to analyze image');
+    } catch (e) {
+      setError(e.message);
+      Alert.alert('Prediction error', e.message);
     } finally {
       setLoading(false);
     }
   };
 
-  /**
-   * Re-analyze the current image
-   */
-  const reanalyzeImage = async () => {
-    if (selectedImage) {
-      await predictDisease(selectedImage);
-    }
-  };
-
-  /**
-   * Clear current image and prediction
-   */
-  const clearImage = () => {
-    setSelectedImage(null);
-    setPrediction(null);
-    setError(null);
-  };
-
-  /**
-   * Show action sheet for selecting image source
-   */
-  const showImageSourceOptions = () => {
-    Alert.alert(
-      'Select Image Source',
-      'Choose where to get your image from',
-      [
-        { text: 'Take Photo', onPress: takeCameraPhoto },
-        { text: 'Choose from Gallery', onPress: selectImageFromGallery },
-        { text: 'Cancel', onPress: () => {}, style: 'cancel' },
-      ]
-    );
-  };
-
-  // Loading state - show while model is initializing
-  if (modelLoading) {
-    return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#007AFF" />
-        <Text style={styles.loadingText}>Initializing Model...</Text>
-      </View>
-    );
-  }
-
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Plant Disease Detection</Text>
-        <Text style={styles.subtitle}>
-          Capture or upload a plant image to detect diseases
-        </Text>
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>Plant Disease Detection</Text>
+      <Text style={styles.subtitle}>Upload a leaf photo to detect disease using your AI backend.</Text>
+
+      {/* Connection hint */}
+      <View style={[ baseUrlInfo.isPlaceholder && styles.infoCardWarning]}>
+        {baseUrlInfo.isPlaceholder && (
+          <Text style={styles.warnText}>Replace NGROK_BASE_URL in DiseaseDetectionService.js</Text>
+        )}
       </View>
 
-      {/* Image Display */}
-      <View style={styles.imageContainer}>
-        {selectedImage ? (
+      {/* Image preview */}
+      <View style={styles.preview}>
+        {imageUri ? (
           <>
-            <Image
-              source={{ uri: selectedImage }}
-              style={styles.image}
-              resizeMode="contain"
-            />
-            <TouchableOpacity
-              style={styles.clearButton}
-              onPress={clearImage}
-            >
+            <Image source={{ uri: imageUri }} style={styles.image} />
+            <TouchableOpacity style={styles.clearButton} onPress={clearImage}>
               <Text style={styles.clearButtonText}>Clear</Text>
             </TouchableOpacity>
           </>
         ) : (
-          <View style={styles.imagePlaceholder}>
-            <Text style={styles.placeholderText}>📷</Text>
-            <Text style={styles.placeholderSubText}>No image selected</Text>
+          <View style={styles.placeholderBox}>
+            <Text style={styles.placeholderIcon}>📷</Text>
+            <Text style={styles.placeholder}>No image selected</Text>
           </View>
         )}
       </View>
 
-      {/* Error Message */}
+      {/* Error */}
       {error && (
-        <View style={styles.errorContainer}>
+        <View style={styles.errorBox}>
           <Text style={styles.errorText}>Error: {error}</Text>
         </View>
       )}
 
-      {/* Prediction Result */}
-      {prediction && !loading && (
-        <View style={styles.predictionContainer}>
-          <Text style={styles.predictionTitle}>Analysis Result</Text>
-
-          {/* Disease Type */}
-          <View style={styles.resultItem}>
-            <Text style={styles.resultLabel}>Disease Detected:</Text>
-            <Text
-              style={[
-                styles.resultValue,
-                {
-                  color:
-                    prediction.disease.toLowerCase().includes('healthy')
-                      ? '#34C759'
-                      : '#FF3B30',
-                },
-              ]}
-            >
-              {prediction.disease}
-            </Text>
+      {/* Result */}
+      {result && (
+        <View style={styles.resultBox}>
+          <Text style={styles.resultTitle}>Result</Text>
+          <View style={styles.resultRow}>
+            <Text style={styles.resultLabel}>Predicted:</Text>
+            <Text style={styles.resultValue}>{result.predicted_class}</Text>
           </View>
-
-          {/* Confidence Score */}
-          <View style={styles.resultItem}>
-            <Text style={styles.resultLabel}>Confidence:</Text>
-            <Text style={styles.resultValue}>
-              {prediction.confidence}%
-            </Text>
-          </View>
-
-          {/* Confidence Status */}
-          <View style={styles.resultItem}>
-            <Text style={styles.resultLabel}>Confidence Status:</Text>
-            <Text
-              style={[
-                styles.resultValue,
-                {
-                  color: prediction.isConfident ? '#34C759' : '#FF9500',
-                },
-              ]}
-            >
-              {prediction.isConfident ? 'High Confidence' : 'Low Confidence'}
-            </Text>
-          </View>
-
-          {/* Top Predictions */}
-          <View style={styles.allPredictionsContainer}>
-            <Text style={styles.allPredictionsTitle}>Top Predictions:</Text>
-            {prediction.allPredictions
-              .sort((a, b) => b.confidence - a.confidence)
-              .slice(0, 5)
-              .map((pred, index) => (
-              <View key={index} style={styles.predictionRow}>
-                <Text style={styles.predictionRowLabel}>{pred.disease}</Text>
-                <View style={styles.predictionBar}>
-                  <View
-                    style={[
-                      styles.predictionBarFill,
-                      { width: `${pred.confidence}%` },
-                    ]}
-                  />
-                </View>
-                <Text style={styles.predictionRowValue}>
-                  {pred.confidence}%
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Re-analyze Button */}
-          <TouchableOpacity
-            style={styles.reanalyzeButton}
-            onPress={reanalyzeImage}
-            disabled={loading}
-          >
-            <Text style={styles.reanalyzeButtonText}>Re-analyze Image</Text>
-          </TouchableOpacity>
         </View>
       )}
 
-      {/* Loading Spinner During Prediction */}
+      {/* Loading */}
       {loading && (
-        <View style={styles.predictionContainer}>
+        <View style={styles.loadingBox}>
           <ActivityIndicator size="large" color="#007AFF" />
-          <Text style={styles.analyzingText}>Analyzing image...</Text>
+          <Text style={styles.loadingText}>Analyzing...</Text>
         </View>
       )}
 
-      {/* Action Buttons */}
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity
-          style={[styles.button, styles.primaryButton]}
-          onPress={showImageSourceOptions}
-          disabled={modelLoading || loading}
-        >
-          <Text style={styles.buttonText}>
-            {selectedImage ? 'Select Another Image' : 'Select Image'}
-          </Text>
+      {/* Actions */}
+      <View style={styles.buttons}>
+        <TouchableOpacity style={[styles.btn, styles.primary]} onPress={takePhoto} disabled={loading}>
+          <Text style={styles.btnText}>Take Photo</Text>
         </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.button, styles.secondaryButton]}
-          onPress={takeCameraPhoto}
-          disabled={modelLoading || loading}
-        >
-          <Text style={styles.secondaryButtonText}>Take Photo</Text>
+        <TouchableOpacity style={[styles.btn, styles.secondary]} onPress={pickFromGallery} disabled={loading}>
+          <Text style={styles.btnText}>Choose from Gallery</Text>
         </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.button, styles.secondaryButton]}
-          onPress={selectImageFromGallery}
-          disabled={modelLoading || loading}
-        >
-          <Text style={styles.secondaryButtonText}>Choose from Gallery</Text>
+        <TouchableOpacity style={[styles.btn, styles.analyze]} onPress={analyze} disabled={!imageUri || loading}>
+          <Text style={styles.btnText}>Analyze</Text>
         </TouchableOpacity>
-      </View>
-
-      {/* App Info */}
-      <View style={styles.infoContainer}>
-        <Text style={styles.infoTitle}>Plant Disease Detection</Text>
-        <Text style={styles.infoItem}>
-          • Supports 38 different plant diseases
-        </Text>
-        <Text style={styles.infoItem}>
-          • Works with Apple, Tomato, Potato, Corn, Grape and more
-        </Text>
-        <Text style={styles.infoItem}>
-          • Uses advanced AI for accurate detection
-        </Text>
-        <Text style={styles.infoItem}>
-          • Best results with well-lit, focused leaf images
-        </Text>
       </View>
     </ScrollView>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F5',
+  container: { padding: 16, backgroundColor: '#F5F5F5' },
+  title: { fontSize: 24, fontWeight: '800', marginBottom: 6, color: '#0B0B0B' },
+  subtitle: { fontSize: 13, color: '#6B7280', marginBottom: 16 },
+  infoCard: {
+    backgroundColor: '#F0F9FF', borderLeftWidth: 4, borderLeftColor: '#38BDF8',
+    padding: 12, borderRadius: 10, marginBottom: 16,
   },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingVertical: 20,
+  infoCardWarning: { backgroundColor: '#FFF7ED', borderLeftColor: '#FB923C' },
+  infoTitle: { fontSize: 12, fontWeight: '700', color: '#111827' },
+  infoText: { fontSize: 12, color: '#374151', marginTop: 4 },
+  warnText: { fontSize: 12, color: '#B45309', marginTop: 6 },
+  preview: {
+    height: 280, borderRadius: 12, overflow: 'hidden', backgroundColor: '#fff',
+    justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#E5E7EB', marginBottom: 16,
   },
-  centerContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F5F5F5',
-  },
-  header: {
-    marginBottom: 24,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#000',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 20,
-  },
-  imageContainer: {
-    marginBottom: 20,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E5E5EA',
-  },
-  image: {
-    width: '100%',
-    height: screenWidth - 32,
-  },
-  imagePlaceholder: {
-    height: screenWidth - 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F9F9F9',
-  },
-  placeholderText: {
-    fontSize: 48,
-    marginBottom: 8,
-  },
-  placeholderSubText: {
-    fontSize: 14,
-    color: '#999',
-  },
-  clearButton: {
-    padding: 12,
-    backgroundColor: '#FF3B30',
-    alignItems: 'center',
-  },
-  clearButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  errorContainer: {
-    backgroundColor: '#FFE5E5',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FF3B30',
-  },
-  errorText: {
-    color: '#FF3B30',
-    fontSize: 14,
-  },
-  predictionContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#E5E5EA',
-  },
-  predictionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#000',
-    marginBottom: 16,
-  },
-  resultItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-  },
-  resultLabel: {
-    fontSize: 14,
-    color: '#666',
-    fontWeight: '600',
-  },
-  resultValue: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#007AFF',
-  },
-  allPredictionsContainer: {
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
-  },
-  allPredictionsTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#000',
-    marginBottom: 12,
-  },
-  predictionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  predictionRowLabel: {
-    fontSize: 12,
-    color: '#666',
-    width: 100,
-  },
-  predictionBar: {
-    flex: 1,
-    height: 6,
-    backgroundColor: '#E5E5EA',
-    borderRadius: 3,
-    marginHorizontal: 8,
-    overflow: 'hidden',
-  },
-  predictionBarFill: {
-    height: '100%',
-    backgroundColor: '#007AFF',
-    borderRadius: 3,
-  },
-  predictionRowValue: {
-    fontSize: 12,
-    color: '#999',
-    width: 40,
-    textAlign: 'right',
-  },
-  reanalyzeButton: {
-    marginTop: 16,
-    paddingVertical: 12,
-    backgroundColor: '#007AFF',
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  reanalyzeButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  analyzingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: '#666',
-  },
-  buttonContainer: {
-    marginBottom: 20,
-  },
-  button: {
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  primaryButton: {
-    backgroundColor: '#007AFF',
-  },
-  secondaryButton: {
-    backgroundColor: '#E5E5EA',
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  secondaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#007AFF',
-  },
-  infoContainer: {
-    backgroundColor: '#E3F2FD',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 20,
-    borderLeftWidth: 4,
-    borderLeftColor: '#007AFF',
-  },
-  infoTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#0066CC',
-    marginBottom: 8,
-  },
-  infoItem: {
-    fontSize: 13,
-    color: '#0066CC',
-    lineHeight: 20,
-  },
+  placeholderBox: { alignItems: 'center' },
+  placeholderIcon: { fontSize: 48 },
+  placeholder: { color: '#9CA3AF', marginTop: 6 },
+  image: { width: '100%', height: '100%', resizeMode: 'contain' },
+  clearButton: { position: 'absolute', right: 12, bottom: 12, backgroundColor: '#EF4444', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 },
+  clearButtonText: { color: '#fff', fontWeight: '700' },
+  errorBox: { backgroundColor: '#FEF2F2', borderLeftWidth: 4, borderLeftColor: '#EF4444', padding: 12, borderRadius: 10, marginBottom: 16 },
+  errorText: { color: '#991B1B' },
+  resultBox: { backgroundColor: '#fff', borderRadius: 12, padding: 16, borderWidth: 1, borderColor: '#E5E7EB', marginBottom: 16 },
+  resultTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10, color: '#111827' },
+  resultRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
+  resultLabel: { color: '#6B7280', fontWeight: '600' },
+  resultValue: { color: '#111827', fontWeight: '700' },
+  loadingBox: { alignItems: 'center', marginBottom: 16 },
+  loadingText: { marginTop: 8, color: '#6B7280' },
+  buttons: {},
+  btn: { paddingVertical: 12, borderRadius: 10, alignItems: 'center', marginBottom: 10 },
+  primary: { backgroundColor: '#22C55E' },
+  secondary: { backgroundColor: '#3B82F6' },
+  analyze: { backgroundColor: '#F59E0B' },
+  btnText: { color: '#fff', fontWeight: '800' },
 });
-
-export default DiseaseDetectionScreen;

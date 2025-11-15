@@ -4,7 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './src/config/firebase';
-import DiseaseDetectionScreen from './src/screens/DiseaseDetectionScreen';
+import DiseaseDetectionScreen from './src/screens/DiseaseDetectionScreen.jsx';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import HomeScreen from './src/screens/HomeScreen';

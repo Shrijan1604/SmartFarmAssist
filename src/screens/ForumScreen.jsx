@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Alert, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ref, push, onValue, remove } from 'firebase/database';
 import { db, auth } from '../config/firebase';
 
@@ -8,6 +9,7 @@ export default function ForumScreen({ route }) {
 
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     const messagesRef = ref(db, `forum/${roomId}/messages`);
@@ -47,20 +49,33 @@ export default function ForumScreen({ route }) {
         data={messages}
         inverted
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.messageContainer}>
-            <Text style={styles.sender}>{item.sender}</Text>
-            <Text style={styles.messageText}>{item.text}</Text>
-            <Text style={styles.timestamp}>{new Date(item.timestamp).toLocaleString()}</Text>
-            {item.userId === auth.currentUser?.uid && (
-              <TouchableOpacity onPress={() => deleteMessage(item.id, item.userId)}>
-                <Text style={styles.deleteText}>Delete</Text>
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 10, 20) }}
+        renderItem={({ item }) => {
+          const isMine = item.userId === auth.currentUser?.uid;
+          return (
+            <View style={[styles.messageRow, isMine ? styles.messageRowRight : styles.messageRowLeft]}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onLongPress={() => {
+                  if (!isMine) return;
+                  Alert.alert('Delete message', 'Do you want to delete this message?', [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Delete', style: 'destructive', onPress: () => deleteMessage(item.id, item.userId) }
+                  ]);
+                }}
+                style={[styles.messageBubble, isMine ? styles.myBubble : styles.theirBubble]}
+              >
+                <Text style={[styles.sender, isMine ? styles.mySender : styles.theirSender]}>{item.sender}</Text>
+                <Text style={styles.messageText}>{item.text}</Text>
+                <View style={styles.metaRow}>
+                  <Text style={styles.timestamp}>{new Date(item.timestamp).toLocaleString()}</Text>
+                </View>
               </TouchableOpacity>
-            )}
-          </View>
-        )}
+            </View>
+          );
+        }}
       />
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <TextInput
           style={styles.input}
           value={newMessage}
@@ -77,11 +92,19 @@ export default function ForumScreen({ route }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F5F5' },
-  messageContainer: { backgroundColor: '#FFF', padding: 15, marginVertical: 5, marginHorizontal: 10, borderRadius: 8 },
-  sender: { fontWeight: 'bold', color: '#4CAF50', marginBottom: 5 },
+  messageRow: { flexDirection: 'row', paddingHorizontal: 10, marginVertical: 5 },
+  messageRowLeft: { justifyContent: 'flex-start' },
+  messageRowRight: { justifyContent: 'flex-end' },
+  messageBubble: { maxWidth: '80%', padding: 12, borderRadius: 12, shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 1, elevation: 1 },
+  myBubble: { backgroundColor: '#DCF8C6', alignSelf: 'flex-end' },
+  theirBubble: { backgroundColor: '#FFF', alignSelf: 'flex-start', borderWidth: 1, borderColor: '#EEE' },
+  sender: { fontWeight: 'bold', marginBottom: 4 },
+  mySender: { color: '#155724' },
+  theirSender: { color: '#4CAF50' },
   messageText: { fontSize: 16, color: '#333' },
-  timestamp: { fontSize: 12, color: '#999', marginTop: 5 },
-  deleteText: { color: 'red', marginTop: 5, fontSize: 12 },
+  metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
+  timestamp: { fontSize: 12, color: '#999' },
+  deleteText: { color: 'red', marginLeft: 10, fontSize: 12 },
   inputContainer: { flexDirection: 'row', padding: 10, backgroundColor: '#FFF' },
   input: { flex: 1, borderWidth: 1, borderColor: '#DDD', borderRadius: 8, padding: 10, marginRight: 10 },
   sendButton: { backgroundColor: '#4CAF50', paddingHorizontal: 20, justifyContent: 'center', borderRadius: 8 },
