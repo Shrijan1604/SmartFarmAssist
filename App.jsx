@@ -55,16 +55,21 @@ export default function App() {
               <Stack.Screen name="Home">
                 {(props) => <HomeScreen {...props} onLogout={handleLogout} />}
               </Stack.Screen>
+<<<<<<< HEAD
               <Stack.Screen 
                 name="DiseaseDetection" 
                 component={DiseaseDetectionScreen}
                 options={{ title: 'Disease Detection' }}
               />
+=======
+              <Stack.Screen name="DiseaseDetection" component={DiseaseDetectionScreen} />
+>>>>>>> a30a3afc7b7841c29deeedcf37a046d4c839be50
               <Stack.Screen name="Weather" component={WeatherScreen} />
               <Stack.Screen name="CropSuggest" component={CropSuggestScreen} />
               <Stack.Screen name="ChatSelector" component={ChatSelectorScreen} />
               <Stack.Screen name="Forum" component={ForumScreen} />
               <Stack.Screen name="Profile" component={ProfileScreen} />
+  
             </>
           ) : (
             <>

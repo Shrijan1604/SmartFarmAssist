@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "259954511853",
+    "firebase_url": "https://smartfarm-assist-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "smartfarm-assist",
+    "storage_bucket": "smartfarm-assist.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:259954511853:android:29437c24cf2b954599a1e4",
+        "android_client_info": {
+          "package_name": "com.smartfarmassist.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAZRNcqzhGcz3pMZ8l7kSpCO5FVtw8lS-A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
