@@ -24,13 +24,14 @@ export default function ProfileScreen({ navigation, onLogout }) {
   const user = auth.currentUser;
   const uid = user?.uid;
   const { theme, setTheme } = useThemeNW();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [name, setName] = useState(user?.displayName || '');
   const [email] = useState(user?.email || '');
   const [crops, setCrops] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [currentLanguage, setCurrentLanguage] = useState(getCurrentLanguage());
+  const [, setTranslationRefresh] = useState(0);
 
   useEffect(() => {
     if (!uid) return;
@@ -107,7 +108,7 @@ export default function ProfileScreen({ navigation, onLogout }) {
     setCrops((prev) => {
       const next = [...prev];
       if (next.includes(crop)) {
-        Alert.alert(t('common.note'), t('crops.cropAlreadyAdded'));
+        Alert.alert(t('common.note', { ns: 'translation' }), t('crops.cropAlreadyAdded', { ns: 'translation' }));
         return prev;
       }
       next.push(crop);
@@ -116,9 +117,9 @@ export default function ProfileScreen({ navigation, onLogout }) {
   };
 
   const removeCrop = (index) => {
-    Alert.alert(t('crops.removeCrop'), t('crops.removeCropConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: () => setCrops((p) => p.filter((_, i) => i !== index)) },
+    Alert.alert(t('crops.removeCrop', { ns: 'translation' }), t('crops.removeCropConfirm', { ns: 'translation' }), [
+      { text: t('common.cancel', { ns: 'translation' }), style: 'cancel' },
+      { text: t('common.delete', { ns: 'translation' }), style: 'destructive', onPress: () => setCrops((p) => p.filter((_, i) => i !== index)) },
     ]);
   };
 
@@ -132,17 +133,25 @@ export default function ProfileScreen({ navigation, onLogout }) {
     }
   };
 
-  const changeLanguage = useCallback((lang) => {
-    setAppLanguage(lang);
-    setCurrentLanguage(lang);
-    // Force i18next to update translations across UI
-  }, [t]);
+  const changeLanguage = useCallback(async (lang) => {
+    try {
+      // Directly change language in i18n first
+      await i18n.changeLanguage(lang);
+      // Then persist to app storage
+      await setAppLanguage(lang);
+      setCurrentLanguage(lang);
+      // Trigger re-render
+      setTranslationRefresh(prev => prev + 1);
+    } catch (err) {
+      console.error('Error changing language:', err);
+    }
+  }, []);
 
   return (
     <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
       <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>{t('common.profile')}</Text>
 
-      <ScrollView key={currentLanguage} style={[styles.cardScroll, theme === 'dark' ? styles.darkCard : null]}>
+      <ScrollView style={[styles.cardScroll, theme === 'dark' ? styles.darkCard : null]}>
         <View style={[styles.card, theme === 'dark' ? styles.darkCard : null]}>
         <Text style={[styles.label, theme === 'dark' ? styles.darkText : null]}>{t('common.name')}:</Text>
         <TextInput style={[styles.input, theme === 'dark' ? styles.darkInput : null]} value={name} onChangeText={setName} />
@@ -150,20 +159,20 @@ export default function ProfileScreen({ navigation, onLogout }) {
         <Text style={[styles.label, theme === 'dark' ? styles.darkText : null]}>{t('common.email')}:</Text>
         <Text style={[styles.value, theme === 'dark' ? styles.darkText : null]}>{email}</Text>
 
-        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null, { marginTop: 16 }]}>{t('crops.myCrops')}</Text>
-        {crops.length === 0 && <Text style={styles.note}>{t('crops.noCropsAdded')}</Text>}
+        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null, { marginTop: 16 }]}>{t('crops.myCrops', { ns: 'translation' })}</Text>
+        {crops.length === 0 && <Text style={styles.note}>{t('crops.noCropsAdded', { ns: 'translation' })}</Text>}
         {crops.map((c, idx) => (
           <TouchableOpacity
             key={idx}
             style={[styles.cropRow, theme === 'dark' ? styles.darkCard : null]}
             onLongPress={() => removeCrop(idx)}
           >
-            <Text style={[styles.cropText, theme === 'dark' ? styles.darkText : null]}>{t(`crops.${c}`)}</Text>
+            <Text style={[styles.cropText, theme === 'dark' ? styles.darkText : null]}>{t(`crops.${c}`, { ns: 'translation' })}</Text>
           </TouchableOpacity>
         ))}
 
         <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
-          <Text style={styles.addButtonText}>{t('crops.addCrop')}</Text>
+          <Text style={styles.addButtonText}>{t('crops.addCrop', { ns: 'translation' })}</Text>
         </TouchableOpacity>
 
         <View style={styles.themeRow}>
@@ -198,16 +207,16 @@ export default function ProfileScreen({ navigation, onLogout }) {
       <Modal visible={modalVisible} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, theme === 'dark' ? styles.darkCard : null]}>
-            <Text style={[styles.modalTitle, theme === 'dark' ? styles.darkText : null]}>{t('crops.selectCrop')}</Text>
+            <Text style={[styles.modalTitle, theme === 'dark' ? styles.darkText : null]}>{t('crops.selectCrop', { ns: 'translation' })}</Text>
             <ScrollView>
               {CROPS.filter((crop) => !crops.includes(crop)).map((crop) => (
                 <TouchableOpacity key={crop} onPress={() => selectCrop(crop)} style={styles.cropOption}>
-                  <Text style={[styles.cropOptionText, theme === 'dark' ? styles.darkText : null]}>{t(`crops.${crop}`)}</Text>
+                  <Text style={[styles.cropOptionText, theme === 'dark' ? styles.darkText : null]}>{t(`crops.${crop}`, { ns: 'translation' })}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
             <TouchableOpacity style={styles.modalClose} onPress={() => setModalVisible(false)}>
-              <Text style={styles.modalCloseText}>{t('common.cancel')}</Text>
+              <Text style={styles.modalCloseText}>{t('common.cancel', { ns: 'translation' })}</Text>
             </TouchableOpacity>
           </View>
         </View>

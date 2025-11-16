@@ -114,6 +114,15 @@
         }
     },
     "crops": {
+        "myCrops": "મારી પશુ",
+        "addCrop": "પશુ ઉમેરો",
+        "removeCrop": "પશુ દૂર કરો",
+        "removeCropConfirm": "શું તમે આ પશુને દૂર કરવા માંગો છો?",
+        "noCropsAdded": "હજી કોઈ પશુ ઉમેરવામાં આવ્યું નથી",
+        "cropAlreadyAdded": "પશુ પહેલેથી જ ઉમેરવામાં આવ્યું છે",
+        "selectCrop": "પશુ પસંદ કરો",
+        "cropRecommendations": "પશુ સૂચનો",
+        "region": "પ્રદેશ",
         "apple": "સફરજન",
         "banana": "કેળા",
         "blackgram": "કાળું દાળ",

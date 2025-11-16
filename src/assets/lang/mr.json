@@ -84,45 +84,7 @@
         "cropAlreadyAdded": "पीक आधीच जोडली आहे",
         "selectCrop": "पीक निवडा",
         "cropRecommendations": "पीक सुचवा",
-        "region": "क्षेत्र"
-    },
-    "theme": {
-        "darkMode": "काळा मोड",
-        "lightMode": "हलका मोड"
-    },
-    "language": {
-        "selectLanguage": "भाषा निवडा",
-        "english": "English",
-        "hindi": "हिंदी",
-        "marathi": "मराठी",
-        "englishShort": "EN",
-        "hindiShort": "हिंदी",
-        "marathiShort": "MR"
-    },
-    "navigation": {
-        "home": "घर",
-        "profile": "प्रोफाइल"
-    },
-    "screen": {
-        "home": {
-            "welcome": "स्वागत आहे, {{name}}!",
-            "farmer": "शेतकरी"
-        },
-        "cropRecommend": {
-            "title": "पीक शिफारशी",
-            "regionPlaceholder": "आपला क्षेत्र प्रविष्ट करा (उदा: महाराष्ट्र)",
-            "getRecommendations": "शिफारशी मिळवा"
-        },
-        "weather": {
-            "fetchingWeather": "हवामान डेटा मिळवत आहे...",
-            "locationDenied": "स्थान परवानगी नाकारली",
-            "failedFetch": "हवामान डेटा मिळवणे अयशस्वी.",
-            "weatherAlerts": "⚠ हवामान सतर्कता",
-            "humidity": "आर्द्रता",
-            "wind": "वाऱ्याचा वेग"
-        }
-    },
-    "crops": {
+        "region": "क्षेत्र",
         "apple": "सेब",
         "banana": "केळी",
         "blackgram": "काळी दाळ",
@@ -160,5 +122,41 @@
         "strawberry": "स्ट्रॉबेरी",
         "tomato": "टमाटो",
         "watermelon": "तरबूज"
+    },
+    "theme": {
+        "darkMode": "काळा मोड",
+        "lightMode": "हलका मोड"
+    },
+    "language": {
+        "selectLanguage": "भाषा निवडा",
+        "english": "English",
+        "hindi": "हिंदी",
+        "marathi": "मराठी",
+        "englishShort": "EN",
+        "hindiShort": "हिंदी",
+        "marathiShort": "MR"
+    },
+    "navigation": {
+        "home": "घर",
+        "profile": "प्रोफाइल"
+    },
+    "screen": {
+        "home": {
+            "welcome": "स्वागत आहे, {{name}}!",
+            "farmer": "शेतकरी"
+        },
+        "cropRecommend": {
+            "title": "पीक शिफारशी",
+            "regionPlaceholder": "आपला क्षेत्र प्रविष्ट करा (उदा: महाराष्ट्र)",
+            "getRecommendations": "शिफारशी मिळवा"
+        },
+        "weather": {
+            "fetchingWeather": "हवामान डेटा मिळवत आहे...",
+            "locationDenied": "स्थान परवानगी नाकारली",
+            "failedFetch": "हवामान डेटा मिळवणे अयशस्वी.",
+            "weatherAlerts": "⚠ हवामान सतर्कता",
+            "humidity": "आर्द्रता",
+            "wind": "वाऱ्याचा वेग"
+        }
     }
 }

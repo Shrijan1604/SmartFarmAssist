@@ -84,45 +84,7 @@
         "cropAlreadyAdded": "फसल पहले से जोड़ी गई",
         "selectCrop": "फसल चुनें",
         "cropRecommendations": "फसल सिफारिशें",
-        "region": "क्षेत्र"
-    },
-    "theme": {
-        "darkMode": "डार्क मोड",
-        "lightMode": "लाइट मोड"
-    },
-    "language": {
-        "selectLanguage": "भाषा चुनें",
-        "english": "English",
-        "hindi": "हिंदी",
-        "marathi": "मराठी",
-        "englishShort": "EN",
-        "hindiShort": "हिंदी",
-        "marathiShort": "MR"
-    },
-    "navigation": {
-        "home": "होम",
-        "profile": "प्रोफ़ाइल"
-    },
-    "screen": {
-        "home": {
-            "welcome": "स्वागत है, {{name}}!",
-            "farmer": "किसान"
-        },
-        "cropRecommend": {
-            "title": "फसल सिफारिशें",
-            "regionPlaceholder": "अपना क्षेत्र दर्ज करें (उदाहरण: महाराष्ट्र)",
-            "getRecommendations": "सिफारिशें प्राप्त करें"
-        },
-        "weather": {
-            "fetchingWeather": "मौसम डेटा प्राप्त कर रहे हैं...",
-            "locationDenied": "स्थान अनुमति अस्वीकार",
-            "failedFetch": "मौसम डेटा प्राप्त करने में विफल।",
-            "weatherAlerts": "⚠ मौसम अलर्ट",
-            "humidity": "आर्द्रता",
-            "wind": "हवा"
-        }
-    },
-    "crops": {
+        "region": "क्षेत्र",
         "apple": "सेब",
         "banana": "केला",
         "blackgram": "काली दाल",
@@ -160,5 +122,41 @@
         "strawberry": "स्ट्रॉबेरी",
         "tomato": "टमाटर",
         "watermelon": "तरबूज"
+    },
+    "theme": {
+        "darkMode": "डार्क मोड",
+        "lightMode": "लाइट मोड"
+    },
+    "language": {
+        "selectLanguage": "भाषा चुनें",
+        "english": "English",
+        "hindi": "हिंदी",
+        "marathi": "मराठी",
+        "englishShort": "EN",
+        "hindiShort": "हिंदी",
+        "marathiShort": "MR"
+    },
+    "navigation": {
+        "home": "होम",
+        "profile": "प्रोफ़ाइल"
+    },
+    "screen": {
+        "home": {
+            "welcome": "स्वागत है, {{name}}!",
+            "farmer": "किसान"
+        },
+        "cropRecommend": {
+            "title": "फसल सिफारिशें",
+            "regionPlaceholder": "अपना क्षेत्र दर्ज करें (उदाहरण: महाराष्ट्र)",
+            "getRecommendations": "सिफारिशें प्राप्त करें"
+        },
+        "weather": {
+            "fetchingWeather": "मौसम डेटा प्राप्त कर रहे हैं...",
+            "locationDenied": "स्थान अनुमति अस्वीकार",
+            "failedFetch": "मौसम डेटा प्राप्त करने में विफल।",
+            "weatherAlerts": "⚠ मौसम अलर्ट",
+            "humidity": "आर्द्रता",
+            "wind": "हवा"
+        }
     }
 }

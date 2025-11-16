@@ -84,45 +84,7 @@
         "cropAlreadyAdded": "Crop already added",
         "selectCrop": "Select Crop",
         "cropRecommendations": "Crop Recommendations",
-        "region": "Region"
-    },
-    "theme": {
-        "darkMode": "Dark Mode",
-        "lightMode": "Light Mode"
-    },
-    "language": {
-        "selectLanguage": "Select Language",
-        "english": "English",
-        "hindi": "हिंदी",
-        "marathi": "Marathi",
-        "englishShort": "EN",
-        "hindiShort": "हिंदी",
-        "marathiShort": "MR"
-    },
-    "navigation": {
-        "home": "Home",
-        "profile": "Profile"
-    },
-    "screen": {
-        "home": {
-            "welcome": "Welcome, {{name}}!",
-            "farmer": "Farmer"
-        },
-        "cropRecommend": {
-            "title": "Crop Recommendations",
-            "regionPlaceholder": "Enter your region (e.g., Maharashtra)",
-            "getRecommendations": "Get Recommendations"
-        },
-        "weather": {
-            "fetchingWeather": "Fetching weather data...",
-            "locationDenied": "Location permission denied",
-            "failedFetch": "Failed to fetch weather data.",
-            "weatherAlerts": "⚠ Weather Alerts",
-            "humidity": "Humidity",
-            "wind": "Wind"
-        }
-    },
-    "crops": {
+        "region": "Region",
         "apple": "Apple",
         "banana": "Banana",
         "blackgram": "Black Gram",
@@ -160,5 +122,41 @@
         "strawberry": "Strawberry",
         "tomato": "Tomato",
         "watermelon": "Watermelon"
+    },
+    "theme": {
+        "darkMode": "Dark Mode",
+        "lightMode": "Light Mode"
+    },
+    "language": {
+        "selectLanguage": "Select Language",
+        "english": "English",
+        "hindi": "हिंदी",
+        "marathi": "Marathi",
+        "englishShort": "EN",
+        "hindiShort": "हिंदी",
+        "marathiShort": "MR"
+    },
+    "navigation": {
+        "home": "Home",
+        "profile": "Profile"
+    },
+    "screen": {
+        "home": {
+            "welcome": "Welcome, {{name}}!",
+            "farmer": "Farmer"
+        },
+        "cropRecommend": {
+            "title": "Crop Recommendations",
+            "regionPlaceholder": "Enter your region (e.g., Maharashtra)",
+            "getRecommendations": "Get Recommendations"
+        },
+        "weather": {
+            "fetchingWeather": "Fetching weather data...",
+            "locationDenied": "Location permission denied",
+            "failedFetch": "Failed to fetch weather data.",
+            "weatherAlerts": "⚠ Weather Alerts",
+            "humidity": "Humidity",
+            "wind": "Wind"
+        }
     }
 }
