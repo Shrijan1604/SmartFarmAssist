@@ -9,11 +9,17 @@ import {
   Alert,
   StyleSheet,
   ScrollView,
+  useColorScheme,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import DiseaseDetectionService from '../services/DiseaseDetectionService';
+import { useThemeNW } from '../context/ThemeContextNativeWind';
 
 export default function DiseaseDetectionScreen() {
+  const { theme } = useThemeNW();
+  const colorScheme = useColorScheme();
+  const isDarkMode = colorScheme === 'dark';
+
   const [imageUri, setImageUri] = useState(null);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -91,9 +97,16 @@ export default function DiseaseDetectionScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Plant Disease Detection</Text>
-      <Text style={styles.subtitle}>Upload a leaf photo to detect disease using your AI backend.</Text>
+    <ScrollView
+      style={[styles.container, isDarkMode && styles.darkContainer]}
+      contentContainerStyle={styles.scrollContent}
+    >
+      <Text style={[styles.title, isDarkMode && styles.darkTitle]}>
+        Plant Disease Detection
+      </Text>
+      <Text style={[styles.subtitle, isDarkMode && styles.darkSubtitle]}>
+        Upload a leaf photo to detect disease using your AI backend.
+      </Text>
 
       {/* Connection hint */}
       <View style={[ baseUrlInfo.isPlaceholder && styles.infoCardWarning]}>
@@ -162,9 +175,13 @@ export default function DiseaseDetectionScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, backgroundColor: '#F5F5F5' },
+  container: { flex: 1, backgroundColor: '#F5F5F5' },
+  darkContainer: { backgroundColor: '#121212' },
+  scrollContent: { padding: 16 },
   title: { fontSize: 24, fontWeight: '800', marginBottom: 6, color: '#0B0B0B' },
+  darkTitle: { color: '#FFF' },
   subtitle: { fontSize: 13, color: '#6B7280', marginBottom: 16 },
+  darkSubtitle: { color: '#AAA' },
   infoCard: {
     backgroundColor: '#F0F9FF', borderLeftWidth: 4, borderLeftColor: '#38BDF8',
     padding: 12, borderRadius: 10, marginBottom: 16,

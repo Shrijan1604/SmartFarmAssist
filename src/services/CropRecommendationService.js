@@ -4,7 +4,7 @@
 import { getWeatherData } from './WeatherService';
 
 // Leave empty for you to paste the https ngrok URL
-export const NGROK_BASE_URL = 'https://michaele-dimerous-abram.ngrok-free.dev';
+export const NGROK_BASE_URL = 'https://ml-model-crop-recommendations-for-farmer.onrender.com';
 
 const FEATURES = ['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall'];
 
