@@ -8,6 +8,7 @@ import { auth } from './src/config/firebase';
 import { initializeI18n } from './src/i18n';
 import { useTranslation } from 'react-i18next';
 
+import DiseaseDetectionScreen from './src/screens/DiseaseDetectionScreen.jsx';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -121,6 +122,11 @@ function ThemeConsumerApp(props) {
             >
               {(p) => <HomeScreen {...p} onLogout={handleLogout} />}
             </Stack.Screen>
+            <Stack.Screen 
+              name="DiseaseDetection"
+              component={DiseaseDetectionScreen}
+              options={{ headerTitle: 'Disease Detection' }}
+            />
             <Stack.Screen 
               name="Weather" 
               component={WeatherScreen}
