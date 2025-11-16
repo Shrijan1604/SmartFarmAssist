@@ -28,7 +28,9 @@
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "CAMERA",
-        "READ_EXTERNAL_STORAGE"
+        "READ_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "plugins": [
@@ -40,6 +42,19 @@
         }
       ],
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "cfa6a310-5476-4426-a260-7a1404b26f75"
+      },
+      "FIREBASE_API_KEY": "AIzaSyAZRNcqzhGcz3pMZ8l7kSpCO5FVtw8lS-A",
+      "FIREBASE_AUTH_DOMAIN": "smartfarm-assist.firebaseapp.com",
+      "FIREBASE_PROJECT_ID": "smartfarm-assist",
+      "FIREBASE_STORAGE_BUCKET": "smartfarm-assist.firebasestorage.app",
+      "FIREBASE_MESSAGING_SENDER_ID": "259954511853",
+      "FIREBASE_APP_ID": "1:259954511853:android:29437c24cf2b954599a1e4",
+      "FIREBASE_DATABASE_URL": "https://smartfarm-assist-default-rtdb.asia-southeast1.firebasedatabase.app",
+      "WEATHER_API_KEY": "b31985ad6dd0d8e952366da07c59ed68"
+    }
   }
 }

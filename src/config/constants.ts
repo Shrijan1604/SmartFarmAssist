@@ -1,4 +1,4 @@
-import { WEATHER_API_KEY as ENV_WEATHER_API_KEY } from '@env'; 
+import Constants from 'expo-constants';
+export const WEATHER_API_KEY = Constants.expoConfig.extra.WEATHER_API_KEY;
 
 export const API_BASE_URL = 'https://api.smartfarmassist.com';
-export const WEATHER_API_KEY = ENV_WEATHER_API_KEY;
