@@ -97,7 +97,8 @@
     "screen": {
         "home": {
             "welcome": "સ્વાગત છે, {{name}}!",
-            "farmer": "ખેડૂત"
+            "farmer": "ખેડૂત",
+            "title": "હોમ"
         },
         "cropRecommend": {
             "title": "પશુ સૂચનો",
@@ -110,7 +111,20 @@
             "failedFetch": "હવામાન ડેટા મેળવવામાં નિષ્ફળ.",
             "weatherAlerts": "⚠ હવામાન ચેતવણીઓ",
             "humidity": "ભેજ",
-            "wind": "પવન ગતિ"
+            "wind": "પવન ગતિ",
+            "title": "હવામાન"
+        },
+        "governmentPolicies": {
+            "title": "સરકારી નીતિઓ"
+        },
+        "chatSelector": {
+            "title": "ચૅટ રૂમ"
+        },
+        "forum": {
+            "title": "ફોરમ"
+        },
+        "profile": {
+            "title": "પ્રોફાઇલ"
         }
     },
     "crops": {

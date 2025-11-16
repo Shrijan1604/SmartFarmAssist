@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
@@ -79,20 +79,184 @@ export default function GovernmentPoliciesScreen({ navigation }) {
     return elements;
   };
 
+  // Split the big policy text into individual policy blocks (cards)
+  // Use a deterministic list of known headlines (English + Hindi) to avoid accidental splits
+  const splitPolicies = (text) => {
+    if (!text) return [];
+    const lines = text.split('\n');
+    const blocks = [];
+    let current = [];
+
+    // Headline patterns to split on. All headlines extracted from policyTexts.js
+    // Pattern: Split after every service link (new card starts with headline)
+    const HEADLINES = [
+      // English headlines
+      'Pradhan Mantri Kisan Samman Nidhi (PM-KISAN)',
+      'Pradhan Mantri Fasal Bima Yojana (PMFBY)',
+      'Pradhan Mantri Krishi Sinchai Yojana (PMKSY)',
+      'Rashtriya Krishi Vikas Yojana (RKVY-RAFTAAR)',
+      'Draft Seeds Bill 2025',
+      'Other Major Policies',
+      'PM Surya Ghar: Muft Bijli Yojana',
+      'Aspirational Districts Programme',
+      'Pradhan Mantri Matsya Sampada Yojana (PMMSY)',
+      'SVAMITVA Scheme',
+      'Atal Bhujal Yojana (ABHY)',
+      'National Digital Health Mission (NDHM)',
+      'Sahakar Pragya Initiative',
+      'Samarth Scheme',
+      'Kapila Kalam Program',
+      'Make in India',
+      'Digital India Mission',
+      // Hindi headlines
+      'प्रधान मंत्री किसान सम्मान निधि (PM-KISAN)',
+      'प्रधान मंत्री फसल बीमा योजना (PMFBY)',
+      'प्रधान मंत्री कृषि सिंचाई योजना (PMKSY)',
+      'राष्ट्रीय कृषि विकास योजना (RKVY-RAFTAAR)',
+      'ड्राफ्ट सीड्स बिल 2025',
+      'अन्य प्रमुख योजनाएं',
+      'पीएम सूर्य घर: मुफ्त बिजली योजना',
+      'आकांक्षी जिलों का कार्यक्रम',
+      'प्रधानमंत्री मत्स्य सम्पदा योजना (PMMSY)',
+      'स्वामित्व योजना',
+      'अटल भूजल योजना (ABHY)',
+      'राष्ट्रीय डिजिटल स्वास्थ्य मिशन (NDHM)',
+      'सहकार प्रज्ञा पहल',
+      'समर्थ योजना',
+      'कपिला कलाम कार्यक्रम',
+      'मेक इन इंडिया',
+      'डिजिटल इंडिया मिशन',
+      // Marathi headlines
+      'प्रधान मंत्री किसान सन्मान निधी (PM-KISAN)',
+      'प्रधान मंत्री पिक विमा योजना (PMFBY)',
+      'प्रधान मंत्री कृषी सिंचन योजना (PMKSY)',
+      'राष्ट्रीय कृषी विकास योजना (RKVY-RAFTAAR)',
+      'ड्राफ्ट सिड्ज बिल २०२५',
+      'इतर प्रमुख योजना',
+      'पीएम सूर्य घर: मोफत वीज योजना',
+      'ध्येयात्मक जिल्हा कार्यक्रम',
+      'प्रधानमंत्री मत्स्य संपदा योजना (PMMSY)',
+      'स्वामित्व योजना',
+      'अटल भूजल योजना (ABHY)',
+      'राष्ट्रीय डिजिटल आरोग्य मिशन (NDHM)',
+      'सहकार प्रज्ञा उपक्रम',
+      'समर्थ योजना',
+      'कपिला कलाम कार्यक्रम',
+      'मेक इन इंडिया',
+      'डिजिटल इंडिया मिशन',
+      // Gujarati headlines
+      'પ્રધાનમંત્રી ખેડૂત સન્માન નિધિ (PM-KISAN)',
+      'પ્રધાનમંત્રી ફસલ બીમા યોજના (PMFBY)',
+      'પ્રધાનમંત્રી કૃષિ સિંચાઇ યોજના (PMKSY)',
+      'રાષ્ટ્રિય કૃષિ વિકાસ યોજના (RKVY-RAFTAAR)',
+      'ડ્રાફ્ટ સિડ્સ બિલ 2025',
+      'અન્ય મુખ્ય યોજનાઓ',
+      'નેશનલ ડિજિટલ હેલ્થ મિશન (NDHM)',
+      'સહકાર પ્રજ્ઞા પહેલ',
+      'સમર્થ યોજના',
+      'કપિલા કલામ કાર્યક્રમ',
+      'મેક ઇન ઇન્ડિયા',
+      'ડિજિટલ ઇન્ડિયા મિશન'
+    ];
+
+    const isHeadline = (line) => {
+      if (!line) return false;
+      // normalize: trim and remove invisible characters that may appear in source
+      const trimmed = line.trim();
+      if (!trimmed) return false;
+      const normalized = trimmed.replace(/[\uFEFF\u200B\u00A0]/g, '');
+
+      for (const h of HEADLINES) {
+        if (!h) continue;
+        const hNorm = h.replace(/[\uFEFF\u200B\u00A0]/g, '');
+        // for Latin headlines, compare case-insensitive startsWith; for others do direct startsWith
+        if (/^[A-Za-z]/.test(hNorm)) {
+          if (normalized.toLowerCase().startsWith(hNorm.toLowerCase())) return true;
+        } else {
+          if (normalized.startsWith(hNorm)) return true;
+        }
+      }
+      return false;
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (isHeadline(line) && current.length > 0) {
+        blocks.push(current.join('\n').trim());
+        current = [line];
+      } else {
+        current.push(line);
+      }
+    }
+    if (current.length) blocks.push(current.join('\n').trim());
+    return blocks.map(b => b).filter(Boolean);
+  };
+
   const renderLanguageButtons = () => null;
+
+  const [expandedMap, setExpandedMap] = useState({});
+
+  const toggleExpand = (idx) => {
+    setExpandedMap((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const extractTitleBody = (text) => {
+    if (!text) return { title: '', body: '' };
+    const lines = text.split('\n');
+    // find first non-empty line as title
+    let title = '';
+    let start = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].trim()) {
+        title = lines[i].trim();
+        start = i + 1;
+        break;
+      }
+    }
+    const body = lines.slice(start).join('\n').trim();
+    return { title, body };
+  };
 
   return (
     <View style={[styles.container, theme === 'dark' ? styles.darkContainer : null]}>
-      <View style={[styles.header, theme === 'dark' ? styles.darkHeader : null]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={theme === 'dark' ? '#FFF' : '#333'} />
-        </TouchableOpacity>
-        <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>Government Policies</Text>
-      </View>
 
       <ScrollView style={[styles.contentWrap, theme === 'dark' ? styles.darkBg : null]} contentContainerStyle={{ padding: 16 }}>
         <View style={styles.formattedContent}>
-          {parseFormattedText(policyTexts[langKey])}
+          {splitPolicies(policyTexts[langKey]).map((policyText, idx) => {
+            const { title, body } = extractTitleBody(policyText);
+            const isExpanded = !!expandedMap[idx];
+            return (
+              <View
+                key={`policy-card-${idx}`}
+                style={[
+                  styles.policyCard,
+                  theme === 'dark' ? styles.darkCard : styles.lightCard,
+                ]}
+              >
+                <TouchableOpacity
+                  onPress={() => toggleExpand(idx)}
+                  activeOpacity={0.8}
+                  style={[styles.cardHeader, theme === 'dark' ? styles.darkCardHeader : styles.lightCardHeader]}
+                >
+                  <Text style={[styles.cardTitle, theme === 'dark' ? styles.darkText : null]} numberOfLines={2}>
+                    {title}
+                  </Text>
+                  <Ionicons
+                    name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                    size={20}
+                    color={theme === 'dark' ? '#FFF' : '#333'}
+                    style={{ marginLeft: 8 }}
+                  />
+                </TouchableOpacity>
+
+                {isExpanded && (
+                  <View style={styles.cardBody}>
+                    {parseFormattedText(body || policyText)}
+                  </View>
+                )}
+              </View>
+            );
+          })}
         </View>
       </ScrollView>
     </View>
@@ -117,6 +281,14 @@ const styles = StyleSheet.create({
   darkLangText: { color: '#FFF' },
   contentWrap: { flex: 1, backgroundColor: '#FFF' },
   formattedContent: { paddingVertical: 8 },
+  policyCard: { padding: 14, borderRadius: 10, marginBottom: 12 },
+  lightCard: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#EEE' },
+  darkCard: { backgroundColor: '#1E1E1E', borderWidth: 1, borderColor: '#2A2A2A' },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8 },
+  cardBody: { paddingTop: 6 },
+  cardTitle: { fontSize: 16, fontWeight: '800', color: '#0B5F20' },
+  lightCardHeader: {},
+  darkCardHeader: {},
   policyName: { fontSize: 20, fontWeight: '900', color: '#0B5F20', marginVertical: 14, marginTop: 20 },
   heading: { fontSize: 18, fontWeight: '900', color: '#1B5E20', marginVertical: 12, marginTop: 16 },
   subheading: { fontSize: 15, fontWeight: '800', color: '#2E7D32', marginVertical: 8, marginTop: 12 },

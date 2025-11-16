@@ -143,7 +143,8 @@
     "screen": {
         "home": {
             "welcome": "स्वागत आहे, {{name}}!",
-            "farmer": "शेतकरी"
+            "farmer": "शेतकरी",
+            "title": "होम"
         },
         "cropRecommend": {
             "title": "पीक शिफारशी",
@@ -156,7 +157,20 @@
             "failedFetch": "हवामान डेटा मिळवणे अयशस्वी.",
             "weatherAlerts": "⚠ हवामान सतर्कता",
             "humidity": "आर्द्रता",
-            "wind": "वाऱ्याचा वेग"
+            "wind": "वाऱ्याचा वेग",
+            "title": "हवामान"
+        },
+        "governmentPolicies": {
+            "title": "सरकारी धोरणे"
+        },
+        "chatSelector": {
+            "title": "चॅट रूम्स"
+        },
+        "forum": {
+            "title": "मंच"
+        },
+        "profile": {
+            "title": "प्रोफाइल"
         }
     }
 }

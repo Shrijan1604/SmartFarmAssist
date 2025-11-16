@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, useFocusEffect } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './src/config/firebase';
 import { initializeI18n } from './src/i18n';
+import { useTranslation } from 'react-i18next';
 
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
@@ -78,8 +79,25 @@ export default function App() {
   );
 }
 
+// Wrapper component to set dynamic headers based on language
+function ScreenWrapper({ component: Component, translationKey, ...props }) {
+  const { t, i18n } = useTranslation();
+  const navigation = props.navigation;
+
+  useFocusEffect(
+    React.useCallback(() => {
+      navigation.setOptions({
+        headerTitle: t(translationKey)
+      });
+    }, [navigation, i18n.language, t, translationKey])
+  );
+
+  return <Component {...props} />;
+}
+
 function ThemeConsumerApp(props) {
   const { theme } = useThemeNW();
+  const { t, i18n } = useTranslation();
   const navTheme = theme === 'dark' ? DarkTheme : DefaultTheme;
 
   const { user, handleLogout, Stack } = props;
@@ -97,15 +115,42 @@ function ThemeConsumerApp(props) {
         >
         {user ? (
           <>
-            <Stack.Screen name="Home">
+            <Stack.Screen 
+              name="Home"
+              options={{ headerTitle: t('screen.home.title') }}
+            >
               {(p) => <HomeScreen {...p} onLogout={handleLogout} />}
             </Stack.Screen>
-            <Stack.Screen name="Weather" component={WeatherScreen} />
-            <Stack.Screen name="CropSuggest" component={CropSuggestScreen} />
-            <Stack.Screen name="GovernmentPolicies" component={GovernmentPoliciesScreen} />
-            <Stack.Screen name="ChatSelector" component={ChatSelectorScreen} />
-            <Stack.Screen name="Forum" component={ForumScreen} />
-            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen 
+              name="Weather" 
+              component={WeatherScreen}
+              options={{ headerTitle: t('screen.weather.title') }}
+            />
+            <Stack.Screen 
+              name="CropSuggest" 
+              component={CropSuggestScreen}
+              options={{ headerTitle: t('screen.cropRecommend.title') }}
+            />
+            <Stack.Screen 
+              name="GovernmentPolicies" 
+              component={GovernmentPoliciesScreen}
+              options={{ headerTitle: t('screen.governmentPolicies.title') }}
+            />
+            <Stack.Screen 
+              name="ChatSelector" 
+              component={ChatSelectorScreen}
+              options={{ headerTitle: t('screen.chatSelector.title') }}
+            />
+            <Stack.Screen 
+              name="Forum" 
+              component={ForumScreen}
+              options={{ headerTitle: t('screen.forum.title') }}
+            />
+            <Stack.Screen 
+              name="Profile" 
+              component={ProfileScreen}
+              options={{ headerTitle: t('screen.profile.title') }}
+            />
           </>
         ) : (
           <>

@@ -143,20 +143,34 @@
     "screen": {
         "home": {
             "welcome": "स्वागत है, {{name}}!",
-            "farmer": "किसान"
+            "farmer": "किसान",
+            "title": "होम"
         },
         "cropRecommend": {
             "title": "फसल सिफारिशें",
-            "regionPlaceholder": "अपना क्षेत्र दर्ज करें (उदाहरण: महाराष्ट्र)",
+            "regionPlaceholder": "अपने क्षेत्र को दर्ज करें (उदा: महाराष्ट्र)",
             "getRecommendations": "सिफारिशें प्राप्त करें"
         },
         "weather": {
-            "fetchingWeather": "मौसम डेटा प्राप्त कर रहे हैं...",
-            "locationDenied": "स्थान अनुमति अस्वीकार",
-            "failedFetch": "मौसम डेटा प्राप्त करने में विफल।",
+            "fetchingWeather": "मौसम डेटा प्राप्त हो रहा है...",
+            "locationDenied": "स्थान की अनुमति नहीं दी गई",
+            "failedFetch": "मौसम डेटा प्राप्त करने में विफल",
             "weatherAlerts": "⚠ मौसम अलर्ट",
             "humidity": "आर्द्रता",
-            "wind": "हवा"
+            "wind": "हवा",
+            "title": "मौसम"
+        },
+        "governmentPolicies": {
+            "title": "सरकारी नीतियाँ"
+        },
+        "chatSelector": {
+            "title": "चैट रूम"
+        },
+        "forum": {
+            "title": "मंच"
+        },
+        "profile": {
+            "title": "प्रोफ़ाइल"
         }
     }
 }
