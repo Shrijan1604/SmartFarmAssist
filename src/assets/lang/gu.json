@@ -1,0 +1,180 @@
+{
+    "common": {
+        "welcome": "SmartFarm Assist માં આપનું સ્વાગત છે",
+        "appName": "SmartFarm Assist",
+        "email": "ઇમેલ",
+        "password": "પાસવર્ડ",
+        "name": "નામ",
+        "logout": "લૉગઆઉટ",
+        "profile": "પ્રોફાઇલ",
+        "cancel": "રદ્દ કરો",
+        "delete": "કાઢી દો",
+        "save": "સંગ્રહ કરો",
+        "edit": "સંપાદિત કરો",
+        "error": "ભૂલ",
+        "success": "સફળ",
+        "note": "નોટ",
+        "saved": "સંગ્રહ કરવામાં આવ્યું",
+        "profileUpdated": "પ્રોફાઇલ અપડેટ થઈ ગઈ"
+    },
+    "anonymous": "અનામી",
+    "notSpecified": "નિર્દિષ્ટ નથી",
+    "auth": {
+        "login": "લૉગઇન",
+        "register": "નોંધણી",
+        "dontHaveAccount": "ખાતું નથી? નોંધણી કરો",
+        "alreadyHaveAccount": "પહેલેથી જ ખાતું છે? લૉગઇન કરો",
+        "loginFailed": "લૉગઇન નિષ્ફળ",
+        "registerSuccess": "ખાતું સફળતાપૂર્વક બનાવવામાં આવ્યું!",
+        "pleaseEnterAllFields": "કૃપા કરીને બધા ક્ષેત્રો ભરો",
+        "registerFailed": "નોંધણી નિષ્ફળ",
+        "loggingIn": "લૉગઇન કરી રહ્યા છીએ...",
+        "creatingAccount": "ખાતું બનાવી રહ્યા છીએ...",
+        "empoweringFarmers": "ખેડૂતોને AI દ્વારા સશક્ત બનાવવું"
+    },
+    "home": {
+        "greetingMorning": "સુપ્રભાત, {{name}}",
+        "greetingAfternoon": "શુભ બપોર, {{name}}",
+        "greetingEvening": "શુભ સંધ્યા, {{name}}",
+        "dashboard": "ડૅશબોર્ડ",
+        "features": "વૈશિષ્ટ્યો"
+    },
+    "features": {
+        "cropDetection": "પશુ રોગ શોધ",
+        "weather": "હવામાન અને ચેતવણી",
+        "cropSuggestions": "પશુ સૂચનો",
+        "forum": "ખેડૂત ફોરમ",
+        "govPolicies": "સરકારી નીતિઓ",
+        "diseaseDetectionDesc": "AI નો ઉપયોગ કરીને પશુ રોગો શોધો",
+        "weatherDesc": "રીયલ-ટાઇમ હવામાન અને ચેતવણી",
+        "suggestionsDesc": "પશુ સૂચનો મેળવો",
+        "forumDesc": "અન્ય ખેડૂતઓ સાથે જોડાઓ"
+    },
+    "forum": {
+        "selectChatRoom": "ચૅટ રૂમ પસંદ કરો",
+        "hindiChat": "હિંદી ચૅટ",
+        "englishChat": "ઈંગ્રેજી ચૅટ",
+        "marathiChat": "મરાઠી ચૅટ",
+        "gujaratiChat": "ગુજરાતી ચૅટ",
+        "typeMessage": "સંદેશ લખો...",
+        "messageDeleted": "સંદેશ કાઢી દેવાયો",
+        "deleteConfirm": "આ સંદેશ કાઢી દેવો?",
+        "send": "મોકલો",
+        "noMessages": "હજી કોઈ સંદેશ નથી"
+    },
+    "weather": {
+        "fetchingWeather": "હવામાન ડેટા મેળવી રહ્યા છીએ...",
+        "currentWeather": "વર્તમાન હવામાન",
+        "humidity": "ભેજ",
+        "windSpeed": "પવન ગતિ",
+        "weatherAlerts": "હવામાન ચેતવણીઓ",
+        "alerts": {
+            "extremeHeat": "અત્યંત ગરમીની ચેતવણી",
+            "coldWave": "ઠંડીની લહેર ચેતવણી",
+            "highWind": "ઉચ્ચ પવન ચેતવણી"
+        },
+        "failedFetch": "હવામાન ડેટા મેળવવામાં નિષ્ફળ"
+    },
+    "theme": {
+        "darkMode": "ડાર્ક મોડ",
+        "lightMode": "લાઇટ મોડ"
+    },
+    "search": "નીતિઓ શોધો...",
+    "noPoliciesFound": "કોઈ નીતિ મળી નથી",
+    "language": {
+        "selectLanguage": "ભાષા પસંદ કરો",
+        "english": "English",
+        "hindi": "हिंदी",
+        "marathi": "मराठी",
+        "gujarati": "ગુજરાતી",
+        "englishShort": "EN",
+        "hindiShort": "HI",
+        "marathiShort": "MR",
+        "gujaratiShort": "GU"
+    },
+    "navigation": {
+        "home": "હોમ",
+        "profile": "પ્રોફાઇલ"
+    },
+    "screen": {
+        "home": {
+            "welcome": "સ્વાગત છે, {{name}}!",
+            "farmer": "ખેડૂત",
+            "title": "હોમ"
+        },
+        "cropRecommend": {
+            "title": "પશુ સૂચનો",
+            "regionPlaceholder": "તમારો પ્રદેશ દાખલ કરો (દા.તા: ગુજરાત)",
+            "getRecommendations": "સૂચનો મેળવો"
+        },
+        "weather": {
+            "fetchingWeather": "હવામાન ડેટા મેળવી રહ્યા છીએ...",
+            "locationDenied": "સ્થાન પરવાનગી નકારી",
+            "failedFetch": "હવામાન ડેટા મેળવવામાં નિષ્ફળ.",
+            "weatherAlerts": "⚠ હવામાન ચેતવણીઓ",
+            "humidity": "ભેજ",
+            "wind": "પવન ગતિ",
+            "title": "હવામાન"
+        },
+        "governmentPolicies": {
+            "title": "સરકારી નીતિઓ"
+        },
+        "chatSelector": {
+            "title": "ચૅટ રૂમ"
+        },
+        "forum": {
+            "title": "ફોરમ"
+        },
+        "profile": {
+            "title": "પ્રોફાઇલ"
+        }
+    },
+    "crops": {
+        "myCrops": "મારી પશુ",
+        "addCrop": "પશુ ઉમેરો",
+        "removeCrop": "પશુ દૂર કરો",
+        "removeCropConfirm": "શું તમે આ પશુને દૂર કરવા માંગો છો?",
+        "noCropsAdded": "હજી કોઈ પશુ ઉમેરવામાં આવ્યું નથી",
+        "cropAlreadyAdded": "પશુ પહેલેથી જ ઉમેરવામાં આવ્યું છે",
+        "selectCrop": "પશુ પસંદ કરો",
+        "cropRecommendations": "પશુ સૂચનો",
+        "region": "પ્રદેશ",
+        "apple": "સફરજન",
+        "banana": "કેળા",
+        "blackgram": "કાળું દાળ",
+        "blueberry": "બ્લુબેરી",
+        "cherry": "ચેરી",
+        "chickpea": "ચણો",
+        "coconut": "નાળિયેર",
+        "coffee": "કોફી",
+        "corn": "મકાઈ",
+        "cotton": "કપાસ",
+        "grape": "દ્રાક્ષ",
+        "grapes": "દ્રાક્ષ",
+        "jute": "જૂટ",
+        "kidneybeans": "વટાણા",
+        "lentil": "મસુર",
+        "maize": "મકાઈ",
+        "mango": "આમ",
+        "mothbeans": "મોઠ",
+        "mungbean": "મુગ",
+        "muskmelon": "ખરબૂજો",
+        "orange": "નારંગી",
+        "papaya": " györgy",
+        "peach": "આડું",
+        "pepper": "મરચું",
+        "pigeonpeas": "અરહર",
+        "pomegranate": "દાળીંબ",
+        "potato": "બટાકા",
+        "raspberry": "રાસ્પબેરી",
+        "rice": "ચાવલ",
+        "wheat": "ઘઉં",
+        "millets": "બાજરો",
+        "mustard": "રાઈ",
+        "soyabean": "સોયાબીન",
+        "squash": "સ્કોશ",
+        "strawberry": "સ્ટ્રૉબેરી",
+        "tomato": "ટમેટો",
+        "watermelon": "તરબૂચ"
+    }
+}

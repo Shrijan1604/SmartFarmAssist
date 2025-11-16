@@ -8,15 +8,18 @@ import {
   uploadBytesResumable,
   getDownloadURL,
 } from "firebase/storage";
-import {
+import Constants from 'expo-constants';
+
+const {
   FIREBASE_API_KEY,
   FIREBASE_AUTH_DOMAIN,
   FIREBASE_PROJECT_ID,
   FIREBASE_STORAGE_BUCKET,
   FIREBASE_MESSAGING_SENDER_ID,
   FIREBASE_APP_ID,
-  FIREBASE_DATABASE_URL,       
-} from "@env";
+  FIREBASE_DATABASE_URL,
+} = Constants.expoConfig.extra;
+
 
 const firebaseConfig = {
   apiKey: FIREBASE_API_KEY,

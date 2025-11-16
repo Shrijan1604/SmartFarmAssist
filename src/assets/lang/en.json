@@ -1,11 +1,178 @@
 {
-    "welcome": "Welcome",
-    "login": "Login",
-    "register": "Register",
-    "email": "Email",
-    "password": "Password",
-    "cropDetection": "Crop Disease Detection",
-    "weather": "Weather &amp; Alerts",
-    "cropSuggestions": "Crop Recommendations",
-    "forum": "Farmer Forum"
+    "common": {
+        "welcome": "Welcome to SmartFarm Assist",
+        "appName": "SmartFarm Assist",
+        "email": "Email",
+        "password": "Password",
+        "name": "Name",
+        "logout": "Logout",
+        "profile": "Profile",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "save": "Save",
+        "edit": "Edit",
+        "error": "Error",
+        "success": "Success",
+        "note": "Note",
+        "saved": "Saved",
+        "profileUpdated": "Profile updated"
+    },
+    "anonymous": "Anonymous",
+    "notSpecified": "Not specified",
+    "auth": {
+        "login": "Login",
+        "register": "Register",
+        "dontHaveAccount": "Don't have an account? Register",
+        "alreadyHaveAccount": "Already have an account? Login",
+        "loginFailed": "Login Failed",
+        "registerSuccess": "Account created successfully!",
+        "pleaseEnterAllFields": "Please fill in all fields",
+        "registerFailed": "Registration Failed",
+        "loggingIn": "Logging in...",
+        "creatingAccount": "Creating Account...",
+        "empoweringFarmers": "Empowering Farmers with AI"
+    },
+    "home": {
+        "greetingMorning": "Good Morning, {{name}}",
+        "greetingAfternoon": "Good Afternoon, {{name}}",
+        "greetingEvening": "Good Evening, {{name}}",
+        "dashboard": "Dashboard",
+        "features": "Features"
+    },
+    "features": {
+        "cropDetection": "Crop Disease Detection",
+        "weather": "Weather & Alerts",
+        "cropSuggestions": "Crop Recommendations",
+        "forum": "Farmer Forum",
+        "govPolicies": "Government Policies",
+        "diseaseDetectionDesc": "Detect crop diseases using AI",
+        "weatherDesc": "Real-time weather and alerts",
+        "suggestionsDesc": "Get crop recommendations",
+        "forumDesc": "Connect with other farmers"
+    },
+    "forum": {
+        "selectChatRoom": "Select a Chat Room",
+        "hindiChat": "Hindi Chat",
+        "englishChat": "English Chat",
+        "marathiChat": "Marathi Chat",
+        "gujaratiChat": "Gujarati Chat",
+        "typeMessage": "Type a message...",
+        "messageDeleted": "Message deleted",
+        "deleteConfirm": "Delete this message?",
+        "send": "Send",
+        "noMessages": "No messages yet"
+    },
+    "weather": {
+        "fetchingWeather": "Fetching weather data...",
+        "currentWeather": "Current Weather",
+        "humidity": "Humidity",
+        "windSpeed": "Wind Speed",
+        "weatherAlerts": "Weather Alerts",
+        "alerts": {
+            "extremeHeat": "Extreme heat warning",
+            "coldWave": "Cold wave alert",
+            "highWind": "High wind warning"
+        },
+        "failedFetch": "Failed to fetch weather data"
+    },
+    "crops": {
+        "myCrops": "My Crops",
+        "addCrop": "Add Crop",
+        "removeCrop": "Remove Crop",
+        "removeCropConfirm": "Are you sure you want to delete this crop?",
+        "noCropsAdded": "No crops added yet",
+        "cropAlreadyAdded": "Crop already added",
+        "selectCrop": "Select Crop",
+        "cropRecommendations": "Crop Recommendations",
+        "region": "Region",
+        "apple": "Apple",
+        "banana": "Banana",
+        "blackgram": "Black Gram",
+        "blueberry": "Blueberry",
+        "cherry": "Cherry",
+        "chickpea": "Chickpea",
+        "coconut": "Coconut",
+        "coffee": "Coffee",
+        "corn": "Corn",
+        "cotton": "Cotton",
+        "grape": "Grape",
+        "grapes": "Grapes",
+        "jute": "Jute",
+        "kidneybeans": "Kidney Beans",
+        "lentil": "Lentil",
+        "maize": "Maize",
+        "mango": "Mango",
+        "mothbeans": "Moth Beans",
+        "mungbean": "Mung Bean",
+        "muskmelon": "Muskmelon",
+        "orange": "Orange",
+        "papaya": "Papaya",
+        "peach": "Peach",
+        "pepper": "Pepper",
+        "pigeonpeas": "Pigeon Peas",
+        "pomegranate": "Pomegranate",
+        "potato": "Potato",
+        "raspberry": "Raspberry",
+        "rice": "Rice",
+        "wheat": "Wheat",
+        "millets": "Millets",
+        "mustard": "Mustard",
+        "soyabean": "Soya Bean",
+        "squash": "Squash",
+        "strawberry": "Strawberry",
+        "tomato": "Tomato",
+        "watermelon": "Watermelon"
+    },
+    "theme": {
+        "darkMode": "Dark Mode",
+        "lightMode": "Light Mode"
+    },
+    "search": "Search policies...",
+    "noPoliciesFound": "No policies found",
+    "language": {
+        "selectLanguage": "Select Language",
+        "english": "English",
+        "hindi": "हिंदी",
+        "marathi": "Marathi",
+        "englishShort": "EN",
+        "hindiShort": "हिंदी",
+        "marathiShort": "MR"
+    },
+    "navigation": {
+        "home": "Home",
+        "profile": "Profile"
+    },
+    "screen": {
+        "home": {
+            "welcome": "Welcome, {{name}}!",
+            "farmer": "Farmer",
+            "title": "Home"
+        },
+        "cropRecommend": {
+            "title": "Crop Recommendations",
+            "regionPlaceholder": "Enter your region (e.g., Maharashtra)",
+            "getRecommendations": "Get Recommendations"
+        },
+        "weather": {
+            "fetchingWeather": "Fetching weather data...",
+            "locationDenied": "Location permission denied",
+            "failedFetch": "Failed to fetch weather data.",
+            "weatherAlerts": "⚠ Weather Alerts",
+            "humidity": "Humidity",
+            "wind": "Wind",
+            "title": "Weather"
+        },
+        "governmentPolicies": {
+            "title": "Government Policies"
+        },
+        "chatSelector": {
+            "title": "Chat Rooms"
+        },
+        "forum": {
+            "title": "Forum"
+        },
+        "profile": {
+            "title": "Profile"
+        }
+    }
 }

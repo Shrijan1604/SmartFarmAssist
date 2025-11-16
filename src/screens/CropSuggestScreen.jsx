@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, Alert, ScrollView } from 'react-native';
-import { recommendCrops } from '../utils/cropRecommendations';
-import { useThemeNW } from '../context/ThemeContextNativeWind';
+import { View, Text, TouchableOpacity, ActivityIndicator, Alert, ScrollView, FlatList, StyleSheet } from 'react-native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
-import CropRecommendationService, { NGROK_BASE_URL } from '../services/CropRecommendationService';
+import CropRecommendationService from '../services/CropRecommendationService';
+import { useColorScheme } from 'react-native';
+import { useThemeNW } from '../context/ThemeContextNativeWind';
 
 export default function CropSuggestScreen() {
   const { theme } = useThemeNW();
-  const [region, setRegion] = useState('');
+  const isDarkMode = theme === 'dark';
+
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(false);
   const [modelLoading, setModelLoading] = useState(true);
@@ -22,206 +23,97 @@ export default function CropSuggestScreen() {
   const [weather, setWeather] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState('');
   const [predictedCrops, setPredictedCrops] = useState([]);
-  const regionOptions = ['tropical','subtropical','arid','temperate','coastal'];
+  const regionOptions = ['tropical', 'subtropical', 'arid', 'temperate', 'coastal'];
 
   useEffect(() => {
-    initializeModel();
-    const original = {
-      log: console.log,
-      warn: console.warn,
-      error: console.error,
-    };
-    console.log = (...args) => {
+    const initializeModel = async () => {
       try {
-        if (args && args[0] === 'Crop /predict response ←') {
-          const payload = args[1];
-          let crops = [];
-          if (Array.isArray(payload)) {
-            crops = payload.slice(0, 4).map(String);
-          } else if (payload && Array.isArray(payload.recommendations)) {
-            crops = payload.recommendations.slice(0, 4).map((r) => r.label || String(r));
+        setModelLoading(true);
+        setError(null);
+        await CropRecommendationService.initializeTensorFlow();
+        await CropRecommendationService.loadModel();
+        const base = CropRecommendationService.getBaseUrl();
+        setServerBase(base);
+        if (base) {
+          try {
+            const health = await CropRecommendationService.health();
+            setServerHealth(health);
+          } catch {
+            setServerHealth(null);
           }
-          setPredictedCrops(crops);
         }
-      } catch (e) {
-        // ignore parse errors
+        setModelLoading(false);
+      } catch (err) {
+        setError(err.message || 'Failed to load crop recommendation model');
+        setModelLoading(false);
       }
-      original.log(...args);
     };
-    console.warn = (...args) => { original.warn(...args); };
-    console.error = (...args) => { original.error(...args); };
 
+    initializeModel();
     return () => {
-      // Cleanup: dispose model when component unmounts
       CropRecommendationService.disposeModel();
-      // Restore console methods
-      console.log = original.log;
-      console.warn = original.warn;
-      console.error = original.error;
     };
   }, []);
 
-  /**
-   * Initialize TensorFlow and load the crop recommendation model
-   */
-  const initializeModel = async () => {
-    try {
-      setModelLoading(true);
-      setError(null);
-      
-      await CropRecommendationService.initializeTensorFlow();
-      await CropRecommendationService.loadModel();
-      // Capture current backend base and attempt a health check (non-blocking)
-      const base = CropRecommendationService.getBaseUrl();
-      setServerBase(base);
-      if (base) {
-        try {
-          const health = await CropRecommendationService.health();
-          setServerHealth(health);
-        } catch (e) {
-          // Health check failed; surface via error banner but don't block UI
-          setServerHealth(null);
-        }
-      } else {
-        setServerHealth(null);
-      }
-      
-      setModelLoading(false);
-    } catch (err) {
-      console.error('Model initialization error:', err);
-      setError(err.message || 'Failed to load crop recommendation model');
-      setModelLoading(false);
-    }
-  };
-
-  /**
-   * Request location permissions and get current location
-   */
   const requestLocation = async () => {
     try {
       setLocationLoading(true);
       setError(null);
-
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert(
-          'Permission Required',
-          'Location permission is needed to get accurate crop recommendations based on your current weather conditions.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Settings', onPress: () => Location.requestForegroundPermissionsAsync() }
-          ]
-        );
+        Alert.alert('Permission Required', 'Location permission is needed to get accurate crop recommendations.');
         return;
       }
-
-      const currentLocation = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-
-      const coords = currentLocation.coords;
-      setLocation(coords);
+      const currentLocation = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setLocation(currentLocation.coords);
       setUseLocation(true);
-      // Fetch weather immediately after location acquisition
-      try {
-        const w = await CropRecommendationService.getWeatherBasedParameters
-        // old logic placeholder
-      } catch {}
-      try {
-        // We call WeatherService directly via service's getWeatherData import path
-        // but simpler: reuse getWeatherData; service uses it internally too
-        const { getWeatherData } = require('../services/WeatherService.js');
-        const wdata = await getWeatherData(coords.latitude, coords.longitude);
-        setWeather(wdata);
-      } catch (we) {
-        console.warn('Weather fetch failed:', we.message || we);
-        setWeather(null);
-      }
-      
-      Alert.alert(
-        'Location Enabled',
-        `Location obtained successfully! Now you'll get personalized crop recommendations based on your current weather conditions.`
-      );
     } catch (err) {
-      console.error('Location error:', err);
-      setError('Failed to get location. Please try again or enter a region manually.');
-      Alert.alert('Location Error', 'Failed to get your location. You can still enter a region manually.');
+      setError('Failed to get location. Please try again.');
     } finally {
       setLocationLoading(false);
     }
   };
 
-  /**
-   * Get crop recommendations using current location (weather-based) or region fallback
-   */
   const handleRecommend = async () => {
     try {
       setLoading(true);
       setError(null);
       setRecommendations([]);
-
       if (!selectedRegion) {
         Alert.alert('Region Required', 'Select a region before requesting recommendations.');
         return;
       }
-      if (!(useLocation && location)) {
-        Alert.alert('Location Required', 'Enable location to fetch weather parameters (temperature, humidity, rainfall).');
-        return;
-      }
-      const result = await CropRecommendationService.recommendCrops(
-        selectedRegion,
-        location.latitude,
-        location.longitude,
-        { topK: 8, confidenceThreshold: 0.005 }
-      );
-
+      const result = await CropRecommendationService.recommendCrops(selectedRegion, location?.latitude, location?.longitude);
       setRecommendations(result.recommendations || []);
-      // If service returned parameters, update weather panel
-      if (result.parameters) {
-        setWeather({
-          temp: result.parameters.temperature,
-          humidity: result.parameters.humidity,
-          rainfall: result.parameters.rainfall,
-        });
-      }
-      
-      if (!result.recommendations || result.recommendations.length === 0) {
-        Alert.alert(
-          'No Recommendations', 
-          'No suitable crops found for the current conditions. This might be due to extreme weather or insufficient data.'
-        );
-      }
     } catch (err) {
-      console.error('Recommendation error:', err);
       setError(err.message || 'Failed to get crop recommendations');
-      Alert.alert('Error', err.message || 'Failed to analyze conditions for crop recommendations');
     } finally {
       setLoading(false);
     }
   };
+
   if (modelLoading) {
     return (
-      <View style={styles.centerContainer}>
+      <View style={[styles.centerContainer, isDarkMode && styles.darkBackground]}>
         <ActivityIndicator size="large" color="#4CAF50" />
-        <Text style={styles.loadingText}>Initializing Crop Recommendation Model...</Text>
+        <Text style={[styles.loadingText, isDarkMode && styles.darkText]}>Initializing Crop Recommendation Model...</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <Text style={styles.title}>🌾 AI Crop Recommendations</Text>
-      <Text style={styles.subtitle}>
-        Select region (soil N/P/K/pH) + allow location for live temperature, humidity & rainfall.
+    <ScrollView style={[styles.container, isDarkMode && styles.darkBackground]} contentContainerStyle={styles.scrollContent}>
+      <Text style={[styles.title, isDarkMode && styles.darkText]}>Crop Recommendations</Text>
+      <Text style={[styles.subtitle, isDarkMode && styles.darkSubText]}>
+        Select region (soil N/P/K/pH) and Location for live temperature, humidity & rainfall.
       </Text>
 
-      {/* Backend status banner */}
-      <View style={styles.backendBanner}>
-        <Text style={styles.backendText}>
-          Backend: {serverBase ? serverBase : 'Not configured (set NGROK_BASE_URL in service)'}
+      <View style={styles.statusBanner}>
+        <Text style={styles.statusText}>
+          Click the button to check if the Machine Learning Model is Running.
         </Text>
         <TouchableOpacity
-          style={styles.backendButton}
+          style={styles.checkServerButton}
           onPress={async () => {
             try {
               const health = await CropRecommendationService.health();
@@ -233,18 +125,23 @@ export default function CropSuggestScreen() {
             }
           }}
         >
-          <Text style={styles.backendButtonText}>Check Server</Text>
+          <Text style={styles.checkServerButtonText}>
+            Check Server
+          </Text>
         </TouchableOpacity>
       </View>
 
       {/* Region Selection */}
-      <View style={styles.regionContainer}>
-        <Text style={styles.regionLabel}>Region (Soil Profile)</Text>
-        <View style={styles.pickerWrapper}>
+      <View style={styles.regionSelection}>
+        <Text style={styles.regionLabel}>
+          Region (Soil Profile)
+        </Text>
+        <View style={styles.regionPickerContainer}>
           <Picker
             selectedValue={selectedRegion}
             onValueChange={(val) => setSelectedRegion(val)}
             enabled={!loading}
+            style={styles.regionPicker}
           >
             <Picker.Item label="Select region" value="" />
             {regionOptions.map(r => (
@@ -255,9 +152,12 @@ export default function CropSuggestScreen() {
       </View>
 
       {/* Location Toggle */}
-      <View style={styles.locationContainer}>
+      <View style={styles.locationToggle}>
         <TouchableOpacity
-          style={[styles.locationButton, useLocation && styles.locationButtonActive]}
+          style={[
+            styles.locationButton,
+            useLocation ? styles.locationButtonActive : styles.locationButtonInactive
+          ]}
           onPress={requestLocation}
           disabled={locationLoading}
         >
@@ -270,72 +170,87 @@ export default function CropSuggestScreen() {
               color={useLocation ? "#FFF" : "#4CAF50"} 
             />
           )}
-          <Text style={[styles.locationButtonText, useLocation && styles.locationButtonTextActive]}>
+          <Text style={[
+            styles.locationButtonText,
+            useLocation ? styles.locationButtonTextActive : styles.locationButtonTextInactive
+          ]}>
             {useLocation ? 'Using Your Location' : 'Use Current Location'}
           </Text>
         </TouchableOpacity>
         
         {useLocation && location && (
-          <Text style={styles.locationInfo}>
+          <Text style={styles.locationCoords}>
             📍 Lat: {location.latitude.toFixed(2)}, Lon: {location.longitude.toFixed(2)}
           </Text>
         )}
       </View>
 
-      {/* Region Input (fallback option) */}
       {/* Weather Metrics */}
       {useLocation && weather && (
-        <View style={styles.weatherPanel}>
-          <Text style={styles.weatherTitle}>Live Weather Parameters</Text>
+        <View style={styles.weatherMetrics}>
+          <Text style={styles.weatherTitle}>
+            Live Weather Parameters
+          </Text>
           <View style={styles.weatherRow}>
-            <Text style={styles.weatherKey}>Temperature:</Text>
-            <Text style={styles.weatherVal}>{weather.temp}°C</Text>
-          </View>
-            <View style={styles.weatherRow}>
-            <Text style={styles.weatherKey}>Humidity:</Text>
-            <Text style={styles.weatherVal}>{weather.humidity}%</Text>
+            <Text style={styles.weatherLabel}>Temperature:</Text>
+            <Text style={styles.weatherValue}>{weather.temp}°C</Text>
           </View>
           <View style={styles.weatherRow}>
-            <Text style={styles.weatherKey}>Rainfall:</Text>
-            <Text style={styles.weatherVal}>{weather.rainfall} mm</Text>
+            <Text style={styles.weatherLabel}>Humidity:</Text>
+            <Text style={styles.weatherValue}>{weather.humidity}%</Text>
+          </View>
+          <View style={styles.weatherRow}>
+            <Text style={styles.weatherLabel}>Rainfall:</Text>
+            <Text style={styles.weatherValue}>{weather.rainfall} mm</Text>
           </View>
         </View>
       )}
       
       <TouchableOpacity 
-        style={[styles.button, loading && styles.buttonDisabled]} 
+        style={[
+          styles.recommendButton,
+          loading ? styles.recommendButtonLoading : styles.recommendButtonActive
+        ]} 
         onPress={handleRecommend}
         disabled={loading || modelLoading}
       >
         {loading ? (
           <ActivityIndicator size="small" color="#FFF" />
         ) : (
-          <Text style={styles.buttonText}>
+          <Text style={styles.recommendButtonText}>
             Get Crop Recommendations
           </Text>
         )}
       </TouchableOpacity>
 
       {/* Model Output (Top 4 from /predict) */}
-      <View style={styles.outputContainer}>
-        <Text style={styles.outputTitle}>Model Output (Top 4)</Text>
+      <View style={styles.modelOutput}>
+        <Text style={styles.modelOutputTitle}>
+          Model Output (Top 4)
+        </Text>
         {predictedCrops && predictedCrops.length > 0 ? (
-          <View style={styles.chipsRow}>
+          <View style={styles.predictedCropsContainer}>
             {predictedCrops.map((c, i) => (
-              <View key={`${c}-${i}`} style={styles.chip}>
-                <Text style={styles.chipText}>{c}</Text>
+              <View key={`${c}-${i}`} style={styles.predictedCropBadge}>
+                <Text style={styles.predictedCropText}>
+                  {c}
+                </Text>
               </View>
             ))}
           </View>
         ) : (
-          <Text style={styles.outputPlaceholder}>Run a recommendation to see crops here.</Text>
+          <Text style={styles.noRecommendationsText}>
+            Run a recommendation to see crops here.
+          </Text>
         )}
       </View>
 
       {/* Error Message */}
       {error && (
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>Error: {error}</Text>
+        <View style={styles.errorMessage}>
+          <Text style={styles.errorText}>
+            Error: {error}
+          </Text>
         </View>
       )}
 
@@ -345,17 +260,21 @@ export default function CropSuggestScreen() {
         scrollEnabled={false}
         keyExtractor={(item, idx) => `${item.crop}-${idx}`}
         renderItem={({ item }) => (
-          <View style={[styles.card, theme === 'dark' ? styles.darkCard : null]}>
-            <View style={styles.cardHeader}>
-              <Text style={[styles.cropName, theme === 'dark' ? styles.darkText : null]}>{item.crop}</Text>
+          <View style={styles.recommendationItem}>
+            <View style={styles.recommendationHeader}>
+              <Text style={styles.recommendationCrop}>
+                {item.crop}
+              </Text>
               <View style={styles.confidenceBadge}>
-                <Text style={styles.confidenceText}>{item.confidence}%</Text>
+                <Text style={styles.confidenceText}>
+                  {item.confidence}% 
+                </Text>
               </View>
             </View>
-            <View style={styles.confidenceBar}>
+            <View style={styles.confidenceBarContainer}>
               <View
                 style={[
-                  styles.confidenceBarFill,
+                  styles.confidenceBar,
                   { 
                     width: `${Math.min(item.confidence, 100)}%`,
                     backgroundColor: item.confidence >= 10 ? '#4CAF50' : '#FF9500'
@@ -363,32 +282,40 @@ export default function CropSuggestScreen() {
                 ]}
               />
             </View>
-            <Text style={styles.cropConfidence}>
+            <Text style={styles.recommendationLabel}>
               {item.confidence >= 10 ? 'Highly Recommended' : 'Moderate Match'}
             </Text>
           </View>
         )}
         ListEmptyComponent={
           !loading && recommendations.length === 0 && !error ? (
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>🌱</Text>
-              <Text style={styles.emptySubText}>Enter your region to get crop recommendations</Text>
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyStateIcon}>🌱</Text>
+              <Text style={styles.emptyStateText}>
+                Enter your region to get crop recommendations
+              </Text>
             </View>
           ) : null
         }
       />
 
       {/* Information Panel */}
-      <View style={styles.infoContainer}>
-        <Text style={styles.infoTitle}>ℹ️ How It Works</Text>
+      <View style={styles.infoPanel}>
+        <Text style={styles.infoTitle}>
+          ℹ️ How It Works
+        </Text>
         <Text style={styles.infoText}>
           Choose a region to set soil nutrients (N/P/K) and pH. Grant location access to fetch live temperature, humidity and rainfall via the weather API. We combine these 7 inputs and query the backend model through ngrok.
         </Text>
         {!!selectedRegion && weather && (
-          <Text style={[styles.infoText, { marginTop: 8 }]}>Inputs ready: Region + Weather collected.</Text>
+          <Text style={styles.readyInputsText}>
+            Inputs ready: Region + Weather collected.
+          </Text>
         )}
         {!!serverBase && (
-          <Text style={[styles.infoText, { marginTop: 8 }]}>Server status: {serverHealth ? 'reachable' : 'unknown'}</Text>
+          <Text style={styles.serverStatusText}>
+            Server status: {serverHealth ? 'reachable' : 'unknown'}
+          </Text>
         )}
       </View>
     </ScrollView>
@@ -396,277 +323,62 @@ export default function CropSuggestScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F5F5', padding: 20 },
+  container: { flex: 1, backgroundColor: '#F5F5F5' },
+  darkBackground: { backgroundColor: '#121212' },
+  scrollContent: { padding: 20, paddingBottom: 40 },
+  centerContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F5F5' },
   title: { fontSize: 24, fontWeight: 'bold', color: '#4CAF50', textAlign: 'center', marginBottom: 20 },
-  input: { backgroundColor: '#FFF', borderRadius: 8, padding: 15, fontSize: 16, marginBottom: 10 },
-  button: { backgroundColor: '#4CAF50', padding: 15, borderRadius: 8, alignItems: 'center', marginBottom: 20 },
-  buttonText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
-  card: { backgroundColor: '#FFF', padding: 15, borderRadius: 8, marginBottom: 10 },
-  cropName: { fontSize: 18, fontWeight: 'bold', color: '#333' },
-  desc: { marginTop: 5, color: '#555' },
-  darkBg: { backgroundColor: '#121212' },
-  darkCard: { backgroundColor: '#1E1E1E' },
   darkText: { color: '#FFF' },
-  darkInput: { backgroundColor: '#2A2A2A', color: '#FFF', borderColor: '#333' },
-  container: { 
-    flex: 1, 
-    backgroundColor: '#F5F5F5'
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  centerContainer: {
-    flex: 1,
-  darkText: { color: '#FFF' },
-  darkInput: { backgroundColor: '#2A2A2A', color: '#FFF', borderColor: '#333' },
-  container: { 
-    flex: 1, 
-    backgroundColor: '#F5F5F5',
-    padding: 20
-  },
-    fontWeight: '700', 
-    color: '#4CAF50', 
-    textAlign: 'center', 
-    marginBottom: 8 
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 24,
-    lineHeight: 20,
-  },
-  input: { 
-    backgroundColor: '#FFF', 
-    borderRadius: 12, 
-    padding: 16, 
-    fontSize: 16, 
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E5E5EA',
-  },
-  button: { 
-    backgroundColor: '#4CAF50', 
-    padding: 16, 
-    borderRadius: 12, 
-    alignItems: 'center', 
-    marginBottom: 20,
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  buttonDisabled: {
-    backgroundColor: '#A5D6A7',
-  },
-  buttonText: { 
-    color: '#FFF', 
-    fontSize: 16, 
-    fontWeight: '600',
-    marginLeft: 8,
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: '#666',
-  },
-  errorContainer: {
-    backgroundColor: '#FFE5E5',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FF3B30',
-  },
-  errorText: {
-    color: '#FF3B30',
-    fontSize: 14,
-  },
-  card: { 
-    backgroundColor: '#FFF', 
-    padding: 16, 
-    borderRadius: 12, 
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E5E5EA',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  cropName: { 
-    fontSize: 18, 
-    fontWeight: '700', 
-    color: '#333',
-    textTransform: 'capitalize',
-    flex: 1,
-  },
-  confidenceBadge: {
-    backgroundColor: '#E8F5E8',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  confidenceText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#4CAF50',
-  },
-  confidenceBar: {
-    height: 4,
-    backgroundColor: '#E5E5EA',
-    borderRadius: 2,
-    marginBottom: 8,
-    overflow: 'hidden',
-  },
-  confidenceBarFill: {
-    height: '100%',
-    borderRadius: 2,
-  },
-  cropConfidence: {
-    fontSize: 12,
-    color: '#666',
-    fontStyle: 'italic',
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  emptyText: {
-    fontSize: 48,
-    marginBottom: 8,
-  },
-  emptySubText: {
-    fontSize: 14,
-    color: '#999',
-    textAlign: 'center',
-  },
-  infoContainer: {
-    backgroundColor: '#E8F5E8',
-    borderRadius: 8,
-    padding: 16,
-    marginTop: 20,
-    borderLeftWidth: 4,
-    borderLeftColor: '#4CAF50',
-  },
-  infoTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#2E7D32',
-    marginBottom: 8,
-  },
-  infoText: {
-    fontSize: 12,
-    color: '#2E7D32',
-    lineHeight: 18,
-  },
-  locationContainer: {
-    marginBottom: 16,
-  },
-  locationButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#E8F5E8',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#4CAF50',
-    marginBottom: 8,
-  },
-  locationButtonActive: {
-    backgroundColor: '#4CAF50',
-    borderColor: '#388E3C',
-  },
-  locationButtonText: {
-    marginLeft: 8,
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#4CAF50',
-  },
-  locationButtonTextActive: {
-    color: '#FFF',
-  },
-  locationInfo: {
-    fontSize: 12,
-    color: '#666',
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  backendBanner: {
-    backgroundColor: '#FFF',
-    borderColor: '#E5E5EA',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backendText: {
-    flex: 1,
-    fontSize: 12,
-    color: '#555',
-    marginRight: 8,
-  },
-  backendButton: {
-    backgroundColor: '#4CAF50',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  backendButtonText: {
-    color: '#FFF',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  // Model output chips
-  outputContainer: {
-    backgroundColor: '#FFF',
-    borderColor: '#E5E5EA',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 12,
-  },
-  outputTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 6,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    backgroundColor: '#E8F5E8',
-    borderColor: '#4CAF50',
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    marginRight: 8,
-    marginBottom: 8,
-  },
-  chipText: {
-    color: '#2E7D32',
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'capitalize',
-  },
-  outputPlaceholder: {
-    fontSize: 12,
-    color: '#888',
-    fontStyle: 'italic',
-  },
+  subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 24, lineHeight: 20 },
+  darkSubText: { color: '#AAA' },
+  loadingText: { marginTop: 12, fontSize: 14, color: '#666' },
+  statusBanner: { backgroundColor: '#FFF', borderColor: '#E0E0E0', borderWidth: 1, borderRadius: 8, padding: 16, marginBottom: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  statusText: { flex: 1, fontSize: 12, color: '#666' },
+  checkServerButton: { backgroundColor: '#4CAF50', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12 },
+  checkServerButtonText: { color: '#FFF', fontSize: 12, fontWeight: 'semibold' },
+  regionSelection: { marginBottom: 16 },
+  regionLabel: { fontSize: 12, fontWeight: 'semibold', color: '#333', marginBottom: 8 },
+  regionPickerContainer: { backgroundColor: '#FFF', borderRadius: 8, borderColor: '#E0E0E0', borderWidth: 1 },
+  regionPicker: { backgroundColor: '#FFF' },
+  locationToggle: { marginBottom: 16 },
+  locationButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 2 },
+  locationButtonActive: { backgroundColor: '#4CAF50', borderColor: '#4CAF50' },
+  locationButtonInactive: { backgroundColor: '#F0F0F0', borderColor: '#CCC' },
+  locationButtonText: { marginLeft: 8, fontSize: 14, fontWeight: 'semibold' },
+  locationButtonTextActive: { color: '#FFF' },
+  locationButtonTextInactive: { color: '#4CAF50' },
+  locationCoords: { fontSize: 12, color: '#666', textAlign: 'center', marginTop: 8 },
+  weatherMetrics: { backgroundColor: '#FFF', borderRadius: 8, borderColor: '#E0E0E0', borderWidth: 1, padding: 16, marginBottom: 16 },
+  weatherTitle: { fontSize: 12, fontWeight: 'semibold', color: '#333', marginBottom: 12 },
+  weatherRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
+  weatherLabel: { fontSize: 12, color: '#666' },
+  weatherValue: { fontSize: 12, fontWeight: 'semibold', color: '#333' },
+  recommendButton: { borderRadius: 8, paddingVertical: 12, marginBottom: 16, alignItems: 'center' },
+  recommendButtonLoading: { backgroundColor: '#4CAF50' },
+  recommendButtonActive: { backgroundColor: '#4CAF50' },
+  recommendButtonText: { color: '#FFF', fontSize: 14, fontWeight: 'semibold' },
+  modelOutput: { backgroundColor: '#FFF', borderRadius: 8, borderColor: '#E0E0E0', borderWidth: 1, padding: 16, marginBottom: 16 },
+  modelOutputTitle: { fontSize: 12, fontWeight: 'semibold', color: '#333', marginBottom: 12 },
+  predictedCropsContainer: { flexDirection: 'row', flexWrap: 'wrap' },
+  predictedCropBadge: { backgroundColor: '#E8F5E9', borderColor: '#C8E6C9', borderWidth: 1, borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12, marginRight: 8, marginBottom: 8 },
+  predictedCropText: { color: '#2E7D32', fontSize: 12, fontWeight: 'semibold', textAlign: 'center' },
+  noRecommendationsText: { fontSize: 12, textAlign: 'center', color: '#AAA', italic: true },
+  errorMessage: { backgroundColor: '#FFEBEE', borderColor: '#FFCDD2', borderWidth: 1, borderRadius: 8, padding: 16, marginBottom: 16 },
+  errorText: { color: '#C62828', fontSize: 12 },
+  recommendationItem: { backgroundColor: '#FFF', borderRadius: 8, borderColor: '#E0E0E0', borderWidth: 1, padding: 16, marginBottom: 12 },
+  recommendationHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  recommendationCrop: { fontSize: 16, fontWeight: 'bold', color: '#333' },
+  confidenceBadge: { backgroundColor: '#E8F5E9', borderRadius: 16, paddingVertical: 4, paddingHorizontal: 12 },
+  confidenceText: { color: '#2E7D32', fontSize: 12, fontWeight: 'semibold' },
+  confidenceBarContainer: { height: 4, backgroundColor: '#F0F0F0', borderRadius: 2, overflow: 'hidden', marginBottom: 4 },
+  confidenceBar: { height: '100%', borderRadius: 2 },
+  recommendationLabel: { fontSize: 12, color: '#666', italic: true },
+  emptyState: { flex: 1, alignItems: 'center', paddingTop: 40, paddingBottom: 20 },
+  emptyStateIcon: { fontSize: 48, color: '#E0E0E0', marginBottom: 8 },
+  emptyStateText: { fontSize: 14, color: '#666', textAlign: 'center' },
+  infoPanel: { backgroundColor: '#F1F8E9', borderRadius: 8, borderColor: '#C8E6C9', borderWidth: 1, padding: 16, marginTop: 16 },
+  infoTitle: { fontSize: 12, fontWeight: 'semibold', color: '#2E7D32', marginBottom: 8 },
+  infoText: { fontSize: 12, color: '#666', lineHeight: 18 },
+  readyInputsText: { fontSize: 12, color: '#2E7D32', marginTop: 8 },
+  serverStatusText: { fontSize: 12, color: '#2E7D32', marginTop: 4 },
 });

@@ -1,26 +1,29 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
+import { useTranslation } from 'react-i18next';
 
 export default function ChatSelectorScreen({ navigation }) {
   const { theme } = useThemeNW();
+  const { t } = useTranslation();
 
   const rooms = [
-    { id: 'hindi', name: 'Hindi Chat' },
-    { id: 'english', name: 'English Chat' },
-    { id: 'marathi', name: 'Marathi Chat' }
+    { id: 'hindi', nameKey: 'forum.hindiChat' },
+    { id: 'english', nameKey: 'forum.englishChat' },
+    { id: 'marathi', nameKey: 'forum.marathiChat' },
+    { id: 'gujarati', nameKey: 'forum.gujaratiChat' }
   ];
 
   return (
     <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
-      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>Select a Chat Room</Text>
+      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>{t('forum.selectChatRoom')}</Text>
       {rooms.map(room => (
         <TouchableOpacity
           key={room.id}
           style={styles.roomButton}
           onPress={() => navigation.navigate('Forum', { roomId: room.id })}
         >
-          <Text style={styles.roomText}>{room.name}</Text>
+          <Text style={styles.roomText}>{t(room.nameKey)}</Text>
         </TouchableOpacity>
       ))}
     </View>
