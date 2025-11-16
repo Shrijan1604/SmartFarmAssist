@@ -57,7 +57,11 @@ export default function ForumScreen({ route }) {
         renderItem={({ item }) => {
           const isMine = item.userId === auth.currentUser?.uid;
           const isDark = theme === 'dark';
-          const bubbleStyle = [styles.messageBubble, isMine ? styles.myBubble : styles.theirBubble, isDark && (isMine ? styles.myBubbleDark : styles.theirBubbleDark)];
+          const bubbleStyle = [
+            styles.messageBubble,
+            isMine ? styles.myBubble : styles.theirBubble,
+            isDark && (isMine ? styles.myBubbleDark : styles.theirBubbleDark)
+          ];
           const containerStyle = [styles.messageRow, isMine ? styles.messageRowRight : styles.messageRowLeft];
           return (
             <View style={containerStyle}>
@@ -117,6 +121,8 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
   timestamp: { fontSize: 12, color: '#999' },
   darkMeta: { color: '#CCC' },
+  metaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 },
+  timestamp: { fontSize: 12, color: '#999' },
   deleteText: { color: 'red', marginLeft: 10, fontSize: 12 },
   inputContainer: { flexDirection: 'row', padding: 10, backgroundColor: '#FFF' },
   darkInputContainer: { backgroundColor: '#1E1E1E' },

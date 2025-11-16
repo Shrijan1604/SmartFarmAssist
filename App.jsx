@@ -8,6 +8,7 @@ import { auth } from './src/config/firebase';
 import { initializeI18n } from './src/i18n';
 import { useTranslation } from 'react-i18next';
 
+import DiseaseDetectionScreen from './src/screens/DiseaseDetectionScreen.jsx';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -15,7 +16,7 @@ import WeatherScreen from './src/screens/WeatherScreen';
 import CropSuggestScreen from './src/screens/CropSuggestScreen';
 import ForumScreen from './src/screens/ForumScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
-import ChatSelectorScreen from './src/screens/ChatSelectorScreen';
+import ChatSelectorScreen from './src/screens/ChatSelectorScreen';  
 import { ThemeProviderNW, useThemeNW } from './src/context/ThemeContextNativeWind';
 import GovernmentPoliciesScreen from './src/screens/GovernmentPoliciesScreen';
 
