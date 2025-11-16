@@ -17,8 +17,7 @@ import { useThemeNW } from '../context/ThemeContextNativeWind';
 
 export default function DiseaseDetectionScreen() {
   const { theme } = useThemeNW();
-  const colorScheme = useColorScheme();
-  const isDarkMode = colorScheme === 'dark';
+  const isDarkMode = theme === 'dark';
 
   const [imageUri, setImageUri] = useState(null);
   const [result, setResult] = useState(null);

@@ -5,10 +5,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
 import CropRecommendationService from '../services/CropRecommendationService';
 import { useColorScheme } from 'react-native';
+import { useThemeNW } from '../context/ThemeContextNativeWind';
 
 export default function CropSuggestScreen() {
-  const colorScheme = useColorScheme();
-  const isDarkMode = colorScheme === 'dark';
+  const { theme } = useThemeNW();
+  const isDarkMode = theme === 'dark';
 
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(false);
