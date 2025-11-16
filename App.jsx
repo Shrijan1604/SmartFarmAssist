@@ -13,7 +13,7 @@ import WeatherScreen from './src/screens/WeatherScreen';
 import CropSuggestScreen from './src/screens/CropSuggestScreen';
 import ForumScreen from './src/screens/ForumScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
-import ChatSelectorScreen from './src/screens/ChatSelectorScreen';  // import selector screen
+import ChatSelectorScreen from './src/screens/ChatSelectorScreen';  
 import { ThemeProviderNW, useThemeNW } from './src/context/ThemeContextNativeWind';
 
 const Stack = createStackNavigator();
@@ -77,23 +77,6 @@ function ThemeConsumerApp(props) {
             headerTitleStyle: { fontWeight: 'bold' },
           }}
         >
-        {user ? (
-          <>
-            <Stack.Screen name="Home">
-              {(p) => <HomeScreen {...p} onLogout={handleLogout} />}
-            </Stack.Screen>
-            <Stack.Screen name="Weather" component={WeatherScreen} />
-            <Stack.Screen name="CropSuggest" component={CropSuggestScreen} />
-            <Stack.Screen name="ChatSelector" component={ChatSelectorScreen} />
-            <Stack.Screen name="Forum" component={ForumScreen} />
-            <Stack.Screen name="Profile" component={ProfileScreen} />
-          </>
-        ) : (
-          <>
-            <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-            <Stack.Screen name="Register" component={RegisterScreen} />
-          </>
-        )}
           {user ? (
             <>
               <Stack.Screen name="Home">

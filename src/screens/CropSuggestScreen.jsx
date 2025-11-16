@@ -1,19 +1,7 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList, ActivityIndicator, Alert, ScrollView } from 'react-native';
 import { recommendCrops } from '../utils/cropRecommendations';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
-import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
-  FlatList, 
-  ActivityIndicator,
-  Alert,
-  ScrollView
-} from 'react-native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
@@ -36,12 +24,8 @@ export default function CropSuggestScreen() {
   const [predictedCrops, setPredictedCrops] = useState([]);
   const regionOptions = ['tropical','subtropical','arid','temperate','coastal'];
 
-  /**
-   * Initialize model on component mount
-   */
   useEffect(() => {
     initializeModel();
-    // Intercept only the /predict response log and surface top-4 crops
     const original = {
       log: console.log,
       warn: console.warn,
@@ -215,8 +199,6 @@ export default function CropSuggestScreen() {
       setLoading(false);
     }
   };
-
-  // Loading state - show while model is initializing
   if (modelLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -364,10 +346,8 @@ export default function CropSuggestScreen() {
         keyExtractor={(item, idx) => `${item.crop}-${idx}`}
         renderItem={({ item }) => (
           <View style={[styles.card, theme === 'dark' ? styles.darkCard : null]}>
-            <Text style={[styles.cropName, theme === 'dark' ? styles.darkText : null]}>{item}</Text>
-          <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <Text style={styles.cropName}>{item.crop}</Text>
+              <Text style={[styles.cropName, theme === 'dark' ? styles.darkText : null]}>{item.crop}</Text>
               <View style={styles.confidenceBadge}>
                 <Text style={styles.confidenceText}>{item.confidence}%</Text>
               </View>
@@ -427,7 +407,7 @@ const styles = StyleSheet.create({
   darkBg: { backgroundColor: '#121212' },
   darkCard: { backgroundColor: '#1E1E1E' },
   darkText: { color: '#FFF' },
-  darkInput: { backgroundColor: '#2A2A2A', color: '#FFF', borderColor: '#333' }
+  darkInput: { backgroundColor: '#2A2A2A', color: '#FFF', borderColor: '#333' },
   container: { 
     flex: 1, 
     backgroundColor: '#F5F5F5'
@@ -438,12 +418,13 @@ const styles = StyleSheet.create({
   },
   centerContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  darkText: { color: '#FFF' },
+  darkInput: { backgroundColor: '#2A2A2A', color: '#FFF', borderColor: '#333' },
+  container: { 
+    flex: 1, 
     backgroundColor: '#F5F5F5',
+    padding: 20
   },
-  title: { 
-    fontSize: 28, 
     fontWeight: '700', 
     color: '#4CAF50', 
     textAlign: 'center', 

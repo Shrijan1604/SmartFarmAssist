@@ -55,12 +55,14 @@ export default function ForumScreen({ route }) {
         renderItem={({ item }) => {
           const isMine = item.userId === auth.currentUser?.uid;
           const isDark = theme === 'dark';
-          const bubbleStyle = [styles.messageBubble, isMine ? styles.myBubble : styles.theirBubble, isDark && (isMine ? styles.myBubbleDark : styles.theirBubbleDark)];
+          const bubbleStyle = [
+            styles.messageBubble,
+            isMine ? styles.myBubble : styles.theirBubble,
+            isDark && (isMine ? styles.myBubbleDark : styles.theirBubbleDark)
+          ];
           const containerStyle = [styles.messageRow, isMine ? styles.messageRowRight : styles.messageRowLeft];
           return (
             <View style={containerStyle}>
-          return (
-            <View style={[styles.messageRow, isMine ? styles.messageRowRight : styles.messageRowLeft]}>
               <TouchableOpacity
                 activeOpacity={0.85}
                 onLongPress={() => {
@@ -76,12 +78,6 @@ export default function ForumScreen({ route }) {
                 <Text style={[styles.messageText, isDark ? styles.darkText : null]}>{item.text}</Text>
                 <View style={styles.metaRow}>
                   <Text style={[styles.timestamp, isDark ? styles.darkMeta : null]}>{new Date(item.timestamp).toLocaleString()}</Text>
-                style={[styles.messageBubble, isMine ? styles.myBubble : styles.theirBubble]}
-              >
-                <Text style={[styles.sender, isMine ? styles.mySender : styles.theirSender]}>{item.sender}</Text>
-                <Text style={styles.messageText}>{item.text}</Text>
-                <View style={styles.metaRow}>
-                  <Text style={styles.timestamp}>{new Date(item.timestamp).toLocaleString()}</Text>
                 </View>
               </TouchableOpacity>
             </View>
@@ -89,7 +85,6 @@ export default function ForumScreen({ route }) {
         }}
       />
       <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, 12) }, theme === 'dark' ? styles.darkInputContainer : null]}>
-      <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         <TextInput
           style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
           value={newMessage}
