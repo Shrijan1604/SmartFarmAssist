@@ -7,11 +7,13 @@ import {
   StyleSheet, 
   FlatList, 
   ActivityIndicator,
-  Alert 
+  Alert,
+  ScrollView
 } from 'react-native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
-import CropRecommendationService from '../services/CropRecommendationService';
+import { Picker } from '@react-native-picker/picker';
+import CropRecommendationService, { NGROK_BASE_URL } from '../services/CropRecommendationService';
 
 export default function CropSuggestScreen() {
   const [region, setRegion] = useState('');
@@ -22,15 +24,51 @@ export default function CropSuggestScreen() {
   const [location, setLocation] = useState(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [useLocation, setUseLocation] = useState(false);
+  const [serverBase, setServerBase] = useState('');
+  const [serverHealth, setServerHealth] = useState(null);
+  const [weather, setWeather] = useState(null);
+  const [selectedRegion, setSelectedRegion] = useState('');
+  const [predictedCrops, setPredictedCrops] = useState([]);
+  const regionOptions = ['tropical','subtropical','arid','temperate','coastal'];
 
   /**
    * Initialize model on component mount
    */
   useEffect(() => {
     initializeModel();
+    // Intercept only the /predict response log and surface top-4 crops
+    const original = {
+      log: console.log,
+      warn: console.warn,
+      error: console.error,
+    };
+    console.log = (...args) => {
+      try {
+        if (args && args[0] === 'Crop /predict response ←') {
+          const payload = args[1];
+          let crops = [];
+          if (Array.isArray(payload)) {
+            crops = payload.slice(0, 4).map(String);
+          } else if (payload && Array.isArray(payload.recommendations)) {
+            crops = payload.recommendations.slice(0, 4).map((r) => r.label || String(r));
+          }
+          setPredictedCrops(crops);
+        }
+      } catch (e) {
+        // ignore parse errors
+      }
+      original.log(...args);
+    };
+    console.warn = (...args) => { original.warn(...args); };
+    console.error = (...args) => { original.error(...args); };
+
     return () => {
       // Cleanup: dispose model when component unmounts
       CropRecommendationService.disposeModel();
+      // Restore console methods
+      console.log = original.log;
+      console.warn = original.warn;
+      console.error = original.error;
     };
   }, []);
 
@@ -44,6 +82,20 @@ export default function CropSuggestScreen() {
       
       await CropRecommendationService.initializeTensorFlow();
       await CropRecommendationService.loadModel();
+      // Capture current backend base and attempt a health check (non-blocking)
+      const base = CropRecommendationService.getBaseUrl();
+      setServerBase(base);
+      if (base) {
+        try {
+          const health = await CropRecommendationService.health();
+          setServerHealth(health);
+        } catch (e) {
+          // Health check failed; surface via error banner but don't block UI
+          setServerHealth(null);
+        }
+      } else {
+        setServerHealth(null);
+      }
       
       setModelLoading(false);
     } catch (err) {
@@ -78,8 +130,24 @@ export default function CropSuggestScreen() {
         accuracy: Location.Accuracy.Balanced,
       });
 
-      setLocation(currentLocation.coords);
+      const coords = currentLocation.coords;
+      setLocation(coords);
       setUseLocation(true);
+      // Fetch weather immediately after location acquisition
+      try {
+        const w = await CropRecommendationService.getWeatherBasedParameters
+        // old logic placeholder
+      } catch {}
+      try {
+        // We call WeatherService directly via service's getWeatherData import path
+        // but simpler: reuse getWeatherData; service uses it internally too
+        const { getWeatherData } = require('../services/WeatherService.js');
+        const wdata = await getWeatherData(coords.latitude, coords.longitude);
+        setWeather(wdata);
+      } catch (we) {
+        console.warn('Weather fetch failed:', we.message || we);
+        setWeather(null);
+      }
       
       Alert.alert(
         'Location Enabled',
@@ -103,33 +171,30 @@ export default function CropSuggestScreen() {
       setError(null);
       setRecommendations([]);
 
-      let result;
-      
-      if (useLocation && location) {
-        // Use location-based recommendations with real weather data
-        result = await CropRecommendationService.recommendCropsForLocation(
-          location.latitude, 
-          location.longitude, 
-          {
-            topK: 8,
-            confidenceThreshold: 0.005
-          }
-        );
-      } else if (region.trim()) {
-        // Use region-based fallback recommendations
-        result = await CropRecommendationService.recommendCropsByRegion(region, {
-          topK: 8,
-          confidenceThreshold: 0.005
-        });
-      } else {
-        Alert.alert(
-          'Input Required', 
-          'Please either enable location services or enter a region name to get crop recommendations.'
-        );
+      if (!selectedRegion) {
+        Alert.alert('Region Required', 'Select a region before requesting recommendations.');
         return;
       }
+      if (!(useLocation && location)) {
+        Alert.alert('Location Required', 'Enable location to fetch weather parameters (temperature, humidity, rainfall).');
+        return;
+      }
+      const result = await CropRecommendationService.recommendCrops(
+        selectedRegion,
+        location.latitude,
+        location.longitude,
+        { topK: 8, confidenceThreshold: 0.005 }
+      );
 
       setRecommendations(result.recommendations || []);
+      // If service returned parameters, update weather panel
+      if (result.parameters) {
+        setWeather({
+          temp: result.parameters.temperature,
+          humidity: result.parameters.humidity,
+          rainfall: result.parameters.rainfall,
+        });
+      }
       
       if (!result.recommendations || result.recommendations.length === 0) {
         Alert.alert(
@@ -157,11 +222,50 @@ export default function CropSuggestScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <Text style={styles.title}>🌾 AI Crop Recommendations</Text>
       <Text style={styles.subtitle}>
-        Get personalized crop suggestions based on real-time weather and agricultural conditions
+        Select region (soil N/P/K/pH) + allow location for live temperature, humidity & rainfall.
       </Text>
+
+      {/* Backend status banner */}
+      <View style={styles.backendBanner}>
+        <Text style={styles.backendText}>
+          Backend: {serverBase ? serverBase : 'Not configured (set NGROK_BASE_URL in service)'}
+        </Text>
+        <TouchableOpacity
+          style={styles.backendButton}
+          onPress={async () => {
+            try {
+              const health = await CropRecommendationService.health();
+              setServerHealth(health);
+              Alert.alert('Server Healthy', 'Model/labels loaded: ' + (health?.model_loaded ? 'yes' : 'no'));
+            } catch (e) {
+              setServerHealth(null);
+              Alert.alert('Server Check Failed', (e && e.message) || 'Unable to reach backend');
+            }
+          }}
+        >
+          <Text style={styles.backendButtonText}>Check Server</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Region Selection */}
+      <View style={styles.regionContainer}>
+        <Text style={styles.regionLabel}>Region (Soil Profile)</Text>
+        <View style={styles.pickerWrapper}>
+          <Picker
+            selectedValue={selectedRegion}
+            onValueChange={(val) => setSelectedRegion(val)}
+            enabled={!loading}
+          >
+            <Picker.Item label="Select region" value="" />
+            {regionOptions.map(r => (
+              <Picker.Item key={r} label={r.charAt(0).toUpperCase()+r.slice(1)} value={r} />
+            ))}
+          </Picker>
+        </View>
+      </View>
 
       {/* Location Toggle */}
       <View style={styles.locationContainer}>
@@ -192,14 +296,23 @@ export default function CropSuggestScreen() {
       </View>
 
       {/* Region Input (fallback option) */}
-      {!useLocation && (
-        <TextInput
-          style={styles.input}
-          placeholder="Or enter your region (e.g., Maharashtra, Punjab, Tamil Nadu)"
-          value={region}
-          onChangeText={setRegion}
-          editable={!loading}
-        />
+      {/* Weather Metrics */}
+      {useLocation && weather && (
+        <View style={styles.weatherPanel}>
+          <Text style={styles.weatherTitle}>Live Weather Parameters</Text>
+          <View style={styles.weatherRow}>
+            <Text style={styles.weatherKey}>Temperature:</Text>
+            <Text style={styles.weatherVal}>{weather.temp}°C</Text>
+          </View>
+            <View style={styles.weatherRow}>
+            <Text style={styles.weatherKey}>Humidity:</Text>
+            <Text style={styles.weatherVal}>{weather.humidity}%</Text>
+          </View>
+          <View style={styles.weatherRow}>
+            <Text style={styles.weatherKey}>Rainfall:</Text>
+            <Text style={styles.weatherVal}>{weather.rainfall} mm</Text>
+          </View>
+        </View>
       )}
       
       <TouchableOpacity 
@@ -211,10 +324,26 @@ export default function CropSuggestScreen() {
           <ActivityIndicator size="small" color="#FFF" />
         ) : (
           <Text style={styles.buttonText}>
-            {useLocation ? 'Get Weather-Based Recommendations' : 'Get AI Recommendations'}
+            Get Crop Recommendations
           </Text>
         )}
       </TouchableOpacity>
+
+      {/* Model Output (Top 4 from /predict) */}
+      <View style={styles.outputContainer}>
+        <Text style={styles.outputTitle}>Model Output (Top 4)</Text>
+        {predictedCrops && predictedCrops.length > 0 ? (
+          <View style={styles.chipsRow}>
+            {predictedCrops.map((c, i) => (
+              <View key={`${c}-${i}`} style={styles.chip}>
+                <Text style={styles.chipText}>{c}</Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text style={styles.outputPlaceholder}>Run a recommendation to see crops here.</Text>
+        )}
+      </View>
 
       {/* Error Message */}
       {error && (
@@ -226,6 +355,7 @@ export default function CropSuggestScreen() {
       {/* Recommendations List */}
       <FlatList
         data={recommendations}
+        scrollEnabled={false}
         keyExtractor={(item, idx) => `${item.crop}-${idx}`}
         renderItem={({ item }) => (
           <View style={styles.card}>
@@ -263,25 +393,29 @@ export default function CropSuggestScreen() {
 
       {/* Information Panel */}
       <View style={styles.infoContainer}>
-        <Text style={styles.infoTitle}>
-          {useLocation ? '🌤️ Weather-Based Recommendations' : '📍 Location-Based Features'}
-        </Text>
+        <Text style={styles.infoTitle}>ℹ️ How It Works</Text>
         <Text style={styles.infoText}>
-          {useLocation 
-            ? 'Using real-time weather data including temperature, humidity, and rainfall estimates to provide the most accurate crop recommendations for your exact location.'
-            : 'Enable location services to get personalized recommendations based on your current weather conditions, or manually enter your region for general suggestions.'
-          }
+          Choose a region to set soil nutrients (N/P/K) and pH. Grant location access to fetch live temperature, humidity and rainfall via the weather API. We combine these 7 inputs and query the backend model through ngrok.
         </Text>
+        {!!selectedRegion && weather && (
+          <Text style={[styles.infoText, { marginTop: 8 }]}>Inputs ready: Region + Weather collected.</Text>
+        )}
+        {!!serverBase && (
+          <Text style={[styles.infoText, { marginTop: 8 }]}>Server status: {serverHealth ? 'reachable' : 'unknown'}</Text>
+        )}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    backgroundColor: '#F5F5F5', 
-    padding: 20 
+    backgroundColor: '#F5F5F5'
+  },
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 40,
   },
   centerContainer: {
     flex: 1,
@@ -464,6 +598,75 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#666',
     textAlign: 'center',
+    fontStyle: 'italic',
+  },
+  backendBanner: {
+    backgroundColor: '#FFF',
+    borderColor: '#E5E5EA',
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  backendText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#555',
+    marginRight: 8,
+  },
+  backendButton: {
+    backgroundColor: '#4CAF50',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  backendButtonText: {
+    color: '#FFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  // Model output chips
+  outputContainer: {
+    backgroundColor: '#FFF',
+    borderColor: '#E5E5EA',
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+  },
+  outputTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 6,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    backgroundColor: '#E8F5E8',
+    borderColor: '#4CAF50',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  chipText: {
+    color: '#2E7D32',
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+  },
+  outputPlaceholder: {
+    fontSize: 12,
+    color: '#888',
     fontStyle: 'italic',
   },
 });

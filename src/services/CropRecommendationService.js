@@ -1,418 +1,228 @@
-// CropRecommendationService.js
-// Service for loading and running TensorFlow.js crop recommendation model
+// Remote CropRecommendationService.js
+// Calls Flask backend (/predict) via ngrok. No on-device TFJS.
 
-import * as tf from '@tensorflow/tfjs';
-import { bundleResourceIO } from '@tensorflow/tfjs-react-native';
 import { getWeatherData } from './WeatherService';
 
-// Import model files from assets
-let modelJSON = null;
-let modelWeights = null;
-let cropLabels = null;
+// Leave empty for you to paste the https ngrok URL
+export const NGROK_BASE_URL = 'https://michaele-dimerous-abram.ngrok-free.dev';
 
-try {
-  modelJSON = require('../assets/recommendations/model.json');
-  modelWeights = require('../assets/recommendations/group1-shard1of1.bin');
-  cropLabels = require('../assets/recommendations/label_classes.json');
-} catch (error) {
-  console.error('Failed to load crop recommendation model files:', error);
-}
+const FEATURES = ['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall'];
 
 class CropRecommendationService {
   constructor() {
-    this.model = null;
-    this.isModelLoaded = false;
-    this.labels = cropLabels || [];
-    
-    // Default agricultural parameters as fallback when weather data is unavailable
-    // Format: [N, P, K, temperature, humidity, pH, rainfall]
+    this.labels = [];
     this.fallbackDefaults = [85, 42, 45, 27.0, 75.0, 6.5, 1000.0];
-    
-    // Regional soil composition data for N, P, K, pH estimates
+    // Use single midpoint values instead of ranges
     this.regionalSoilData = {
-      // Soil nutrient ranges for different climatic zones
-      'tropical': { N: [70, 90], P: [30, 45], K: [50, 70], pH: [5.5, 6.5] },
-      'subtropical': { N: [80, 110], P: [35, 50], K: [40, 60], pH: [6.0, 7.0] },
-      'arid': { N: [90, 130], P: [45, 65], K: [35, 50], pH: [7.0, 8.0] },
-      'temperate': { N: [95, 120], P: [50, 70], K: [30, 45], pH: [6.5, 7.5] },
-      'coastal': { N: [60, 85], P: [25, 40], K: [55, 75], pH: [5.0, 6.0] }
+      tropical:   { N: 80.0,  P: 37.5, K: 60.0,  pH: 6.0 },
+      subtropical:{ N: 95.0,  P: 42.5, K: 50.0,  pH: 6.5 },
+      arid:       { N: 110.0, P: 55.0, K: 42.5, pH: 7.5 },
+      temperate:  { N: 107.5, P: 60.0, K: 37.5, pH: 7.0 },
+      coastal:    { N: 72.5,  P: 32.5, K: 65.0,  pH: 5.5 },
     };
   }
 
-  /**
-   * Initialize TensorFlow and load the crop recommendation model
-   * @returns {Promise<boolean>} Returns true if model loaded successfully
-   */
+  // Stubs to keep current screen lifecycle unchanged
   async initializeTensorFlow() {
-    try {
-      await tf.ready();
-      
-      // Try to set backend for better performance
-      try {
-        if (tf.setBackend) {
-          const ok = await tf.setBackend('rn-webgl');
-          console.log('tf.setBackend rn-webgl ->', ok);
-        }
-      } catch (be) {
-        console.warn('Could not set rn-webgl backend, using default:', be.message || be);
-      }
-
-      console.log('TensorFlow.js ready for crop recommendations');
-      return true;
-    } catch (error) {
-      console.error('Error initializing TensorFlow:', error);
-      throw error;
-    }
+    console.log('Using remote backend for crop recommendations (no TFJS).');
+    return true;
   }
 
-  /**
-   * Load the crop recommendation model from bundled assets
-   * @returns {Promise<void>}
-   */
   async loadModel() {
+    // Try loading labels for nicer UI (optional)
     try {
-      if (this.isModelLoaded) {
-        console.log('Crop recommendation model already loaded');
-        return;
+      const base = this._getBase();
+      const res = await fetch(`${base}/labels`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.labels)) this.labels = data.labels;
       }
-
-      console.log('Loading crop recommendation model from assets...');
-      
-      if (!modelJSON || !modelWeights) {
-        throw new Error('Crop model files not found. Check src/assets/recommendations/');
-      }
-
-      this.model = await tf.loadLayersModel(bundleResourceIO(modelJSON, modelWeights));
-      
-      // Verify model input shape (should be [null, 7])
-      const inputShape = this.model.inputs && this.model.inputs[0] && this.model.inputs[0].shape;
-      if (inputShape && inputShape.length >= 2) {
-        this.expectedInputSize = inputShape[1] || 7;
-        console.log('Model expected input shape:', inputShape, '=> using', this.expectedInputSize, 'features');
-      } else {
-        this.expectedInputSize = 7;
-      }
-
-      // Verify output classes match labels
-      const outputShape = this.model.outputs && this.model.outputs[0] && this.model.outputs[0].shape;
-      if (outputShape && outputShape.length >= 2) {
-        this.numClasses = outputShape[1] || this.labels.length;
-        console.log('Model output shape:', outputShape, '=> numClasses =', this.numClasses);
-        
-        if (this.labels.length !== this.numClasses) {
-          console.warn(`Label count (${this.labels.length}) does not match model output classes (${this.numClasses})`);
-        }
-      }
-
-      this.isModelLoaded = true;
-      console.log('Crop recommendation model loaded successfully');
-      console.log('Available crops:', this.labels.length);
-    } catch (error) {
-      console.error('Error loading crop recommendation model:', error);
-      this.isModelLoaded = false;
-      throw error;
+    } catch (e) {
+      // ignore label fetch errors
     }
+    return true;
   }
 
-  /**
-   * Get agricultural parameters from real-time weather data
-   * @param {number} lat - Latitude coordinate
-   * @param {number} lon - Longitude coordinate
-   * @returns {Promise<number[]>} Array of 7 agricultural parameters [N, P, K, temp, humidity, pH, rainfall]
-   */
+  _getBase() {
+    const base = (NGROK_BASE_URL || '').trim();
+    if (!base || !base.startsWith('https://')) {
+      throw new Error('Please set NGROK_BASE_URL to your https ngrok URL');
+    }
+    return base;
+  }
+
+  // Returns base URL or empty string (no throw) for UI hints
+  getBaseUrl() {
+    return (NGROK_BASE_URL || '').trim();
+  }
+
+  async health() {
+    const base = this._getBase();
+    const res = await fetch(`${base}/health`);
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`Health check failed ${res.status}: ${text}`);
+    }
+    return res.json();
+  }
+
+  async _predictWithFeatures(features, topK = 4) {
+    const base = this._getBase();
+    const payload = {};
+    // Accept array [N,P,K,temp,humidity,ph,rainfall] or object with keys
+    if (Array.isArray(features)) {
+      if (features.length !== 7) throw new Error('features array must have 7 elements');
+      FEATURES.forEach((k, i) => (payload[k] = features[i]));
+    } else if (typeof features === 'object' && features) {
+      FEATURES.forEach((k) => {
+        if (features[k] == null) throw new Error(`Missing feature ${k}`);
+        payload[k] = features[k];
+      });
+    } else {
+      throw new Error('features must be an array of 7 numbers or an object');
+    }
+
+    payload.top_k = Math.min(Math.max(parseInt(topK || 3, 10), 1), 4);
+
+    // Debug: log outbound request details
+    console.log('Crop /predict request →', { base, payload, topK: payload.top_k });
+
+    const resp = await fetch(`${base}/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      const text = await resp.text();
+      throw new Error(`Server error ${resp.status}: ${text}`);
+    }
+    const json = await resp.json();
+    // Debug: log inbound response
+    console.log('Crop /predict response ←', json);
+    return json;
+  }
+
   async getWeatherBasedParameters(lat, lon) {
     try {
-      // Get current weather data
       const weatherData = await getWeatherData(lat, lon);
-      console.log('Weather data received:', weatherData);
-
-      // Determine climatic zone based on temperature and location
       const climaticZone = this.determineClimaticZone(weatherData.temp, lat);
       const soilData = this.regionalSoilData[climaticZone];
-
-      // Extract weather parameters
       const temperature = weatherData.temp;
       const humidity = weatherData.humidity;
-
-      // Estimate rainfall from weather conditions (simplified approach)
       const rainfall = this.estimateRainfall(weatherData.description, humidity);
-
-      // Generate soil nutrient estimates based on climatic zone
-      const N = this.randomInRange(soilData.N[0], soilData.N[1]);
-      const P = this.randomInRange(soilData.P[0], soilData.P[1]);
-      const K = this.randomInRange(soilData.K[0], soilData.K[1]);
-      const pH = this.randomInRange(soilData.pH[0], soilData.pH[1]);
-
-      const parameters = [N, P, K, temperature, humidity, pH, rainfall];
-      console.log('Generated agricultural parameters:', parameters);
-      
-      return parameters;
+      const { N, P, K, pH } = soilData;
+      return [N, P, K, temperature, humidity, pH, rainfall];
     } catch (error) {
-      console.error('Error fetching weather data, using fallback parameters:', error);
+      console.error('Weather fetch failed, using fallback parameters:', error);
       return this.fallbackDefaults;
     }
   }
 
-  /**
-   * Determine climatic zone based on temperature and latitude
-   * @param {number} temp - Temperature in Celsius
-   * @param {number} lat - Latitude
-   * @returns {string} Climatic zone
-   */
   determineClimaticZone(temp, lat) {
-    // Simplified climatic zone classification
-    if (lat >= 8 && lat <= 37) { // India's latitude range
+    if (lat >= 8 && lat <= 37) {
       if (temp >= 30) return 'tropical';
       if (temp >= 25) return 'subtropical';
       if (temp >= 15) return 'temperate';
       return 'temperate';
     }
-    
-    // For coastal areas (simplified)
     if (Math.abs(lat) < 23.5 && temp >= 25) return 'coastal';
-    
-    // Arid classification based on high temp and low humidity would need humidity data
     if (temp >= 35) return 'arid';
-    
-    return 'subtropical'; // Default fallback
+    return 'subtropical';
   }
 
-  /**
-   * Estimate rainfall from weather description and humidity
-   * @param {string} description - Weather description
-   * @param {number} humidity - Humidity percentage
-   * @returns {number} Estimated rainfall in mm
-   */
   estimateRainfall(description, humidity) {
-    const desc = description.toLowerCase();
-    
-    // Base rainfall estimate from humidity
-    let rainfall = (humidity / 100) * 500; // Base range 0-500mm
-    
-    // Adjust based on weather conditions
-    if (desc.includes('rain') || desc.includes('drizzle')) {
-      rainfall += 200;
-    } else if (desc.includes('thunderstorm') || desc.includes('storm')) {
-      rainfall += 400;
-    } else if (desc.includes('clear') || desc.includes('sunny')) {
-      rainfall = Math.max(50, rainfall * 0.3);
-    } else if (desc.includes('cloud')) {
-      rainfall += 100;
-    }
-    
-    // Seasonal adjustment (simplified - in real scenario, you'd use historical data)
+    const desc = (description || '').toLowerCase();
+    let rainfall = (humidity / 100) * 500;
+    if (desc.includes('rain') || desc.includes('drizzle')) rainfall += 200;
+    else if (desc.includes('thunderstorm') || desc.includes('storm')) rainfall += 400;
+    else if (desc.includes('clear') || desc.includes('sunny')) rainfall = Math.max(50, rainfall * 0.3);
+    else if (desc.includes('cloud')) rainfall += 100;
     return Math.round(Math.max(50, Math.min(2500, rainfall)));
   }
 
-  /**
-   * Generate random number within range
-   * @param {number} min - Minimum value
-   * @param {number} max - Maximum value
-   * @returns {number} Random number in range
-   */
   randomInRange(min, max) {
     return Math.round(min + Math.random() * (max - min));
   }
 
   /**
-   * Recommend crops based on location coordinates (uses real-time weather data)
-   * @param {number} lat - Latitude coordinate
-   * @param {number} lon - Longitude coordinate
-   * @param {Object} options - Configuration options
-   * @param {number} options.topK - Number of top recommendations to return (default 5)
-   * @param {number} options.confidenceThreshold - Minimum confidence threshold (default 0.01)
-   * @returns {Promise<Object>} Prediction results with crop recommendations
+   * Recommend crops using selected region (soil) and location weather for temp/humidity/rainfall.
+   * region: one of tropical|subtropical|arid|temperate|coastal
    */
-  async recommendCropsForLocation(lat, lon, options = {}) {
+  async recommendCrops(region, lat, lon, options = {}) {
     const { topK = 5, confidenceThreshold = 0.01 } = options;
-
-    try {
-      if (!this.isModelLoaded) {
-        throw new Error('Crop recommendation model not loaded. Call loadModel() first.');
-      }
-
-      if (typeof lat !== 'number' || typeof lon !== 'number') {
-        throw new Error('Valid latitude and longitude coordinates are required');
-      }
-
-      console.log('Getting crop recommendations for location:', lat, lon);
-
-      // Get agricultural parameters from real-time weather data
-      const parameters = await this.getWeatherBasedParameters(lat, lon);
-      console.log('Using weather-based parameters:', parameters);
-
-      // Convert parameters to tensor
-      const inputTensor = tf.tensor2d([parameters], [1, this.expectedInputSize]);
-
-      // Run prediction
-      const outputTensor = tf.tidy(() => {
-        return this.model.predict(inputTensor);
-      });
-
-      const predictions = await outputTensor.data();
-
-      // Clean up tensors
-      outputTensor.dispose();
-      inputTensor.dispose();
-
-      // Process predictions
-      const result = this.processPredictions(
-        Array.from(predictions),
-        `${lat.toFixed(2)}, ${lon.toFixed(2)}`,
-        topK,
-        confidenceThreshold
-      );
-
-      console.log('Crop recommendation result:', result);
-      return result;
-    } catch (error) {
-      console.error('Error during crop recommendation:', error);
-      throw error;
+    if (!region || !this.regionalSoilData[region]) {
+      throw new Error('Please select a valid region');
     }
+    if (typeof lat !== 'number' || typeof lon !== 'number') {
+      throw new Error('Valid latitude and longitude required for weather parameters');
+    }
+    // Fetch weather
+    const weather = await getWeatherData(lat, lon);
+    const soil = this.regionalSoilData[region];
+    // Deterministic soil values (midpoints already stored)
+    const { N, P, K, pH } = soil;
+    const temperature = weather.temp;
+    const humidity = weather.humidity;
+    const rainfall = weather.rainfall; // already derived in WeatherService
+    const parameters = [N, P, K, temperature, humidity, pH, rainfall];
+    // Debug: log parameters going to API
+    console.log('recommendCrops parameters →', { region, lat, lon, parameters, topK });
+    const data = await this._predictWithFeatures(parameters, topK);
+    // Debug: log raw API data for UI mapping
+    console.log('recommendCrops apiData ←', data);
+    const result = this._toScreenResult(data, `${region}:${lat.toFixed(2)},${lon.toFixed(2)}`, confidenceThreshold);
+    return { ...result, parameters: { N, P, K, pH, temperature, humidity, rainfall } };
   }
 
-  /**
-   * Recommend crops based on region name (fallback method)
-   * @param {string} region - Region name
-   * @param {Object} options - Configuration options
-   * @returns {Promise<Object>} Prediction results with crop recommendations
-   */
-  async recommendCropsByRegion(region, options = {}) {
-    try {
-      console.log('Using fallback region-based recommendation for:', region);
-      
-      // Use fallback parameters when no location data is available
-      const parameters = this.fallbackDefaults;
-      console.log('Using fallback parameters:', parameters);
+  _toScreenResult(apiData, region, confidenceThreshold = 0.01) {
+    // Pass-through behavior: do not invent results or filter them out.
+    // Handle two shapes: structured {recommendations:[{label,probability}]} or array of strings.
 
-      const inputTensor = tf.tensor2d([parameters], [1, this.expectedInputSize]);
-      const outputTensor = tf.tidy(() => {
-        return this.model.predict(inputTensor);
-      });
-
-      const predictions = await outputTensor.data();
-      outputTensor.dispose();
-      inputTensor.dispose();
-
-      const result = this.processPredictions(
-        Array.from(predictions),
-        region,
-        options.topK || 5,
-        options.confidenceThreshold || 0.01
-      );
-
-      return result;
-    } catch (error) {
-      console.error('Error during region-based crop recommendation:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Process raw model predictions into crop recommendations
-   * @param {number[]} predictions - Raw prediction array from model
-   * @param {string} region - Original region input
-   * @param {number} topK - Number of top recommendations
-   * @param {number} confidenceThreshold - Minimum confidence threshold
-   * @returns {Object} Processed recommendations with crop names and confidence
-   */
-  processPredictions(predictions, region, topK = 5, confidenceThreshold = 0.01) {
-    try {
-      // Create array of [crop, confidence] pairs
-      const cropPredictions = predictions.map((confidence, index) => ({
-        crop: this.getCropLabel(index),
-        confidence: parseFloat((confidence * 100).toFixed(2)),
-        index
+    let recs = [];
+    if (apiData && Array.isArray(apiData.recommendations)) {
+      recs = apiData.recommendations.map((r) => ({
+        crop: r.label,
+        confidence: typeof r.probability === 'number'
+          ? parseFloat((r.probability * 100).toFixed(2))
+          : undefined,
       }));
-
-      // Filter by confidence threshold and sort by confidence descending
-      const filteredPredictions = cropPredictions
-        .filter(pred => pred.confidence >= (confidenceThreshold * 100))
-        .sort((a, b) => b.confidence - a.confidence);
-
-      // Get top K recommendations
-      const topRecommendations = filteredPredictions.slice(0, topK);
-
-      // Get the best recommendation
-      const bestRecommendation = topRecommendations[0] || {
-        crop: 'No suitable crop found',
-        confidence: 0
-      };
-
-      return {
-        region: region,
-        bestCrop: bestRecommendation.crop,
-        confidence: bestRecommendation.confidence,
-        isConfident: bestRecommendation.confidence >= 10, // 10% threshold for "confident"
-        recommendations: topRecommendations,
-        allPredictions: cropPredictions.sort((a, b) => b.confidence - a.confidence)
-      };
-    } catch (error) {
-      console.error('Error processing crop predictions:', error);
-      throw error;
+      // If confidences exist, keep order as provided (already top-k) without filtering.
+    } else if (Array.isArray(apiData)) {
+      // Backend returned ["pomegranate","mango",...]
+      recs = apiData.map((label) => ({ crop: String(label), confidence: undefined }));
     }
+
+    const hasConfidence = recs.some((r) => typeof r.confidence === 'number' && !Number.isNaN(r.confidence));
+    // Do not filter; preserve incoming order. Sort only if confidences exist and are meaningful.
+    const ordered = hasConfidence ? [...recs].sort((a, b) => (b.confidence || 0) - (a.confidence || 0)) : recs;
+    const best = ordered[0] || { crop: '', confidence: undefined };
+
+    return {
+      region,
+      bestCrop: best.crop,
+      confidence: best.confidence,
+      isConfident: hasConfidence ? (best.confidence || 0) >= 10 : true,
+      recommendations: ordered,
+    };
   }
 
-  /**
-   * Map prediction index to crop label
-   * @param {number} index - Prediction index
-   * @returns {string} Crop name
-   */
-  getCropLabel(index) {
+  async getSupportedCrops() {
     try {
-      if (this.labels && Array.isArray(this.labels) && this.labels[index]) {
-        return this.labels[index];
+      const base = this._getBase();
+      const res = await fetch(`${base}/labels`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.labels)) this.labels = data.labels;
       }
-      return `Crop ${index + 1}`;
     } catch (e) {
-      return 'Unknown crop';
+      // ignore
     }
+    return Array.isArray(this.labels) ? [...this.labels] : [];
   }
 
-  /**
-   * Get list of all supported crops
-   * @returns {string[]} Array of crop names
-   */
-  getSupportedCrops() {
-    return this.labels && Array.isArray(this.labels) ? [...this.labels] : [];
-  }
-
-  /**
-   * Get list of supported climatic zones
-   * @returns {string[]} Array of climatic zone names
-   */
-  getSupportedClimaticZones() {
-    return Object.keys(this.regionalSoilData);
-  }
-
-  /**
-   * Dispose loaded model and free memory
-   */
   disposeModel() {
-    try {
-      if (this.model) {
-        if (typeof this.model.dispose === 'function') {
-          this.model.dispose();
-        }
-        this.model = null;
-      }
-      this.isModelLoaded = false;
-      
-      // Clean up TensorFlow variables
-      try {
-        if (tf && tf.engine && typeof tf.engine().disposeVariables === 'function') {
-          tf.engine().disposeVariables();
-        }
-      } catch (e) {
-        // ignore cleanup errors
-      }
-      
-      console.log('Crop recommendation model disposed');
-    } catch (err) {
-      console.warn('Error disposing crop recommendation model:', err);
-    }
+    // no-op for remote backend
   }
 }
 
-// Export singleton instance
 export default new CropRecommendationService();
