@@ -44,7 +44,8 @@
         "weather": "मौसम और अलर्ट",
         "cropSuggestions": "फसल सिफारिशें",
         "forum": "किसान मंच",
-        "diseaseDetectionDesc": "AI का उपयोग करके फसल रोग का पता लगाएं",
+        "govPolicies": "सरकारी नीतियाँ",
+        "diseaseDetectionDesc": "AI का उपयोग करके फसल रोग का पता lagाएं",
         "weatherDesc": "रीयल-टाइम मौसम और अलर्ट",
         "suggestionsDesc": "फसल सिफारिशें प्राप्त करें",
         "forumDesc": "अन्य किसानों से जुड़ें"
@@ -54,6 +55,7 @@
         "hindiChat": "हिंदी चैट",
         "englishChat": "अंग्रेजी चैट",
         "marathiChat": "मराठी चैट",
+        "gujaratiChat": "गुजराती चैट",
         "typeMessage": "संदेश टाइप करें...",
         "messageDeleted": "संदेश हटाया गया",
         "deleteConfirm": "इस संदेश को हटाएं?",

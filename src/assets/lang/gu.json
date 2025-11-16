@@ -44,10 +44,11 @@
         "weather": "હવામાન અને ચેતવણી",
         "cropSuggestions": "પશુ સૂચનો",
         "forum": "ખેડૂત ફોરમ",
+        "govPolicies": "સરકારી નીતિઓ",
         "diseaseDetectionDesc": "AI નો ઉપયોગ કરીને પશુ રોગો શોધો",
         "weatherDesc": "રીયલ-ટાઇમ હવામાન અને ચેતવણી",
         "suggestionsDesc": "પશુ સૂચનો મેળવો",
-        "forumDesc": "અન્ય ખેડૂતો સાથે જોડાઓ"
+        "forumDesc": "અન્ય ખેડૂતઓ સાથે જોડાઓ"
     },
     "forum": {
         "selectChatRoom": "ચૅટ રૂમ પસંદ કરો",

@@ -13,7 +13,8 @@ export default function HomeScreen({ navigation }) {
     { titleKey: 'features.cropDetection', icon: 'leaf-outline', screen: 'DiseaseDetection', color: '#4CAF50' },
     { titleKey: 'features.weather', icon: 'cloud-outline', screen: 'Weather', color: '#2196F3' },
     { titleKey: 'features.cropSuggestions', icon: 'bulb-outline', screen: 'CropSuggest', color: '#FF9800' },
-    { titleKey: 'features.forum', icon: 'chatbubbles-outline', screen: 'ChatSelector', color: '#9C27B0' }
+    { titleKey: 'features.forum', icon: 'chatbubbles-outline', screen: 'ChatSelector', color: '#9C27B0' },
+    { titleKey: 'features.govPolicies', icon: 'document-text-outline', screen: 'GovernmentPolicies', color: '#3F51B5' }
   ];
 
   return (

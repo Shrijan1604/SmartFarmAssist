@@ -16,6 +16,7 @@ import ForumScreen from './src/screens/ForumScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import ChatSelectorScreen from './src/screens/ChatSelectorScreen';
 import { ThemeProviderNW, useThemeNW } from './src/context/ThemeContextNativeWind';
+import GovernmentPoliciesScreen from './src/screens/GovernmentPoliciesScreen';
 
 const Stack = createStackNavigator();
 
@@ -101,6 +102,7 @@ function ThemeConsumerApp(props) {
             </Stack.Screen>
             <Stack.Screen name="Weather" component={WeatherScreen} />
             <Stack.Screen name="CropSuggest" component={CropSuggestScreen} />
+            <Stack.Screen name="GovernmentPolicies" component={GovernmentPoliciesScreen} />
             <Stack.Screen name="ChatSelector" component={ChatSelectorScreen} />
             <Stack.Screen name="Forum" component={ForumScreen} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
