@@ -1,7 +1,10 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useThemeNW } from '../context/ThemeContextNativeWind';
 
 export default function ChatSelectorScreen({ navigation }) {
+  const { theme } = useThemeNW();
+
   const rooms = [
     { id: 'hindi', name: 'Hindi Chat' },
     { id: 'english', name: 'English Chat' },
@@ -9,8 +12,8 @@ export default function ChatSelectorScreen({ navigation }) {
   ];
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Select a Chat Room</Text>
+    <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
+      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>Select a Chat Room</Text>
       {rooms.map(room => (
         <TouchableOpacity
           key={room.id}
@@ -35,4 +38,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   roomText: { color: 'white', fontSize: 18, fontWeight: '600' },
+  darkBg: { backgroundColor: '#121212' },
+  darkText: { color: '#FFF' },
 });
