@@ -6,12 +6,9 @@ import { Picker } from '@react-native-picker/picker';
 import CropRecommendationService from '../services/CropRecommendationService';
 import { useColorScheme } from 'react-native';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
-import { useTranslation } from 'react-i18next';
 
 export default function CropSuggestScreen() {
   const { theme } = useThemeNW();
-  const { t } = useTranslation();
-  const [region, setRegion] = useState('');
   const isDarkMode = theme === 'dark';
 
   const [recommendations, setRecommendations] = useState([]);
@@ -105,17 +102,125 @@ export default function CropSuggestScreen() {
   }
 
   return (
-    <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
-      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>{t('screen.cropRecommend.title')}</Text>
-      <TextInput
-        style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
-        placeholder={t('screen.cropRecommend.regionPlaceholder')}
-        placeholderTextColor={theme === 'dark' ? '#999' : '#999'}
-        value={region}
-        onChangeText={setRegion}
-      />
-      <TouchableOpacity style={styles.button} onPress={handleRecommend}>
-        <Text style={styles.buttonText}>{t('screen.cropRecommend.getRecommendations')}</Text>
+    <ScrollView style={[styles.container, isDarkMode && styles.darkBackground]} contentContainerStyle={styles.scrollContent}>
+      <Text style={[styles.title, isDarkMode && styles.darkText]}>Crop Recommendations</Text>
+      <Text style={[styles.subtitle, isDarkMode && styles.darkSubText]}>
+        Select region (soil N/P/K/pH) and Location for live temperature, humidity & rainfall.
+      </Text>
+
+      <View style={styles.statusBanner}>
+        <Text style={styles.statusText}>
+          Click the button to check if the Machine Learning Model is Running.
+        </Text>
+        <TouchableOpacity
+          style={styles.checkServerButton}
+          onPress={async () => {
+            try {
+              const health = await CropRecommendationService.health();
+              setServerHealth(health);
+              Alert.alert('Server Healthy', 'Model/labels loaded: ' + (health?.model_loaded ? 'yes' : 'no'));
+            } catch (e) {
+              setServerHealth(null);
+              Alert.alert('Server Check Failed', (e && e.message) || 'Unable to reach backend');
+            }
+          }}
+        >
+          <Text style={styles.checkServerButtonText}>
+            Check Server
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Region Selection */}
+      <View style={styles.regionSelection}>
+        <Text style={styles.regionLabel}>
+          Region (Soil Profile)
+        </Text>
+        <View style={styles.regionPickerContainer}>
+          <Picker
+            selectedValue={selectedRegion}
+            onValueChange={(val) => setSelectedRegion(val)}
+            enabled={!loading}
+            style={styles.regionPicker}
+          >
+            <Picker.Item label="Select region" value="" />
+            {regionOptions.map(r => (
+              <Picker.Item key={r} label={r.charAt(0).toUpperCase()+r.slice(1)} value={r} />
+            ))}
+          </Picker>
+        </View>
+      </View>
+
+      {/* Location Toggle */}
+      <View style={styles.locationToggle}>
+        <TouchableOpacity
+          style={[
+            styles.locationButton,
+            useLocation ? styles.locationButtonActive : styles.locationButtonInactive
+          ]}
+          onPress={requestLocation}
+          disabled={locationLoading}
+        >
+          {locationLoading ? (
+            <ActivityIndicator size="small" color="#4CAF50" />
+          ) : (
+            <Ionicons 
+              name={useLocation ? "location" : "location-outline"} 
+              size={20} 
+              color={useLocation ? "#FFF" : "#4CAF50"} 
+            />
+          )}
+          <Text style={[
+            styles.locationButtonText,
+            useLocation ? styles.locationButtonTextActive : styles.locationButtonTextInactive
+          ]}>
+            {useLocation ? 'Using Your Location' : 'Use Current Location'}
+          </Text>
+        </TouchableOpacity>
+        
+        {useLocation && location && (
+          <Text style={styles.locationCoords}>
+            📍 Lat: {location.latitude.toFixed(2)}, Lon: {location.longitude.toFixed(2)}
+          </Text>
+        )}
+      </View>
+
+      {/* Weather Metrics */}
+      {useLocation && weather && (
+        <View style={styles.weatherMetrics}>
+          <Text style={styles.weatherTitle}>
+            Live Weather Parameters
+          </Text>
+          <View style={styles.weatherRow}>
+            <Text style={styles.weatherLabel}>Temperature:</Text>
+            <Text style={styles.weatherValue}>{weather.temp}°C</Text>
+          </View>
+          <View style={styles.weatherRow}>
+            <Text style={styles.weatherLabel}>Humidity:</Text>
+            <Text style={styles.weatherValue}>{weather.humidity}%</Text>
+          </View>
+          <View style={styles.weatherRow}>
+            <Text style={styles.weatherLabel}>Rainfall:</Text>
+            <Text style={styles.weatherValue}>{weather.rainfall} mm</Text>
+          </View>
+        </View>
+      )}
+      
+      <TouchableOpacity 
+        style={[
+          styles.recommendButton,
+          loading ? styles.recommendButtonLoading : styles.recommendButtonActive
+        ]} 
+        onPress={handleRecommend}
+        disabled={loading || modelLoading}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color="#FFF" />
+        ) : (
+          <Text style={styles.recommendButtonText}>
+            Get Crop Recommendations
+          </Text>
+        )}
       </TouchableOpacity>
 
       {/* Model Output (Top 4 from /predict) */}
@@ -155,8 +260,31 @@ export default function CropSuggestScreen() {
         scrollEnabled={false}
         keyExtractor={(item, idx) => `${item.crop}-${idx}`}
         renderItem={({ item }) => (
-          <View style={[styles.card, theme === 'dark' ? styles.darkCard : null]}>
-            <Text style={[styles.cropName, theme === 'dark' ? styles.darkText : null]}>{t(`crops.${item}`)}</Text>
+          <View style={styles.recommendationItem}>
+            <View style={styles.recommendationHeader}>
+              <Text style={styles.recommendationCrop}>
+                {item.crop}
+              </Text>
+              <View style={styles.confidenceBadge}>
+                <Text style={styles.confidenceText}>
+                  {item.confidence}% 
+                </Text>
+              </View>
+            </View>
+            <View style={styles.confidenceBarContainer}>
+              <View
+                style={[
+                  styles.confidenceBar,
+                  { 
+                    width: `${Math.min(item.confidence, 100)}%`,
+                    backgroundColor: item.confidence >= 10 ? '#4CAF50' : '#FF9500'
+                  }
+                ]}
+              />
+            </View>
+            <Text style={styles.recommendationLabel}>
+              {item.confidence >= 10 ? 'Highly Recommended' : 'Moderate Match'}
+            </Text>
           </View>
         )}
         ListEmptyComponent={
