@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,10 +10,13 @@ import {
   ScrollView,
   Switch,
 } from 'react-native';
+import { Picker } from '@react-native-picker/picker';
 import { auth, db } from '../config/firebase';
 import { ref, get, set, update } from 'firebase/database';
 import { updateProfile } from 'firebase/auth';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
+import { useTranslation } from 'react-i18next';
+import { setAppLanguage, getCurrentLanguage } from '../i18n';
 
 const CROPS = ['apple','banana','blackgram','blueberry','cherry','chickpea','coconut','coffee','corn','cotton','grape','grapes','jute','kidneybeans','lentil','maize','mango','mothbeans','mungbean','muskmelon','orange','papaya','peach','pepper','pigeonpeas','pomegranate','potato','raspberry','rice','soyabean','squash','strawberry','tomato','watermelon'];
 
@@ -21,11 +24,13 @@ export default function ProfileScreen({ navigation, onLogout }) {
   const user = auth.currentUser;
   const uid = user?.uid;
   const { theme, setTheme } = useThemeNW();
+  const { t } = useTranslation();
 
   const [name, setName] = useState(user?.displayName || '');
   const [email] = useState(user?.email || '');
   const [crops, setCrops] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [currentLanguage, setCurrentLanguage] = useState(getCurrentLanguage());
 
   useEffect(() => {
     if (!uid) return;
@@ -78,9 +83,9 @@ export default function ProfileScreen({ navigation, onLogout }) {
       } catch (e) {
         // ignore message update errors
       }
-      Alert.alert('Saved', 'Profile updated');
+      Alert.alert(t('common.saved'), t('common.profileUpdated'));
     } catch (e) {
-      Alert.alert('Error', e.message);
+      Alert.alert(t('common.error'), e.message);
     }
   };
 
@@ -89,7 +94,7 @@ export default function ProfileScreen({ navigation, onLogout }) {
       await auth.signOut();
       if (onLogout) onLogout();
     } catch (error) {
-      Alert.alert('Error', error.message);
+      Alert.alert(t('common.error'), error.message);
     }
   };
 
@@ -102,7 +107,7 @@ export default function ProfileScreen({ navigation, onLogout }) {
     setCrops((prev) => {
       const next = [...prev];
       if (next.includes(crop)) {
-        Alert.alert('Note', 'Crop already added');
+        Alert.alert(t('common.note'), t('crops.cropAlreadyAdded'));
         return prev;
       }
       next.push(crop);
@@ -111,9 +116,9 @@ export default function ProfileScreen({ navigation, onLogout }) {
   };
 
   const removeCrop = (index) => {
-    Alert.alert('Remove Crop', 'Are you sure you want to delete this crop?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => setCrops((p) => p.filter((_, i) => i !== index)) },
+    Alert.alert(t('crops.removeCrop'), t('crops.removeCropConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => setCrops((p) => p.filter((_, i) => i !== index)) },
     ]);
   };
 
@@ -127,60 +132,82 @@ export default function ProfileScreen({ navigation, onLogout }) {
     }
   };
 
+  const changeLanguage = useCallback((lang) => {
+    setAppLanguage(lang);
+    setCurrentLanguage(lang);
+    // Force i18next to update translations across UI
+  }, [t]);
+
   return (
     <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
-      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>Profile</Text>
+      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>{t('common.profile')}</Text>
 
-      <View style={[styles.card, theme === 'dark' ? styles.darkCard : null]}>
-        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null]}>Name:</Text>
+      <ScrollView key={currentLanguage} style={[styles.cardScroll, theme === 'dark' ? styles.darkCard : null]}>
+        <View style={[styles.card, theme === 'dark' ? styles.darkCard : null]}>
+        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null]}>{t('common.name')}:</Text>
         <TextInput style={[styles.input, theme === 'dark' ? styles.darkInput : null]} value={name} onChangeText={setName} />
 
-        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null]}>Email:</Text>
+        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null]}>{t('common.email')}:</Text>
         <Text style={[styles.value, theme === 'dark' ? styles.darkText : null]}>{email}</Text>
 
-        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null, { marginTop: 16 }]}>Crops</Text>
-        {crops.length === 0 && <Text style={styles.note}>No crops added yet.</Text>}
+        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null, { marginTop: 16 }]}>{t('crops.myCrops')}</Text>
+        {crops.length === 0 && <Text style={styles.note}>{t('crops.noCropsAdded')}</Text>}
         {crops.map((c, idx) => (
           <TouchableOpacity
             key={idx}
             style={[styles.cropRow, theme === 'dark' ? styles.darkCard : null]}
             onLongPress={() => removeCrop(idx)}
           >
-            <Text style={[styles.cropText, theme === 'dark' ? styles.darkText : null]}>{c}</Text>
+            <Text style={[styles.cropText, theme === 'dark' ? styles.darkText : null]}>{t(`crops.${c}`)}</Text>
           </TouchableOpacity>
         ))}
 
         <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
-          <Text style={styles.addButtonText}>Add Crop</Text>
+          <Text style={styles.addButtonText}>{t('crops.addCrop')}</Text>
         </TouchableOpacity>
 
         <View style={styles.themeRow}>
-          <Text style={[styles.label, theme === 'dark' ? styles.darkText : null]}>Dark Mode</Text>
+          <Text style={[styles.label, theme === 'dark' ? styles.darkText : null]}>{t('theme.darkMode')}</Text>
           <Switch value={theme === 'dark'} onValueChange={toggleTheme} />
         </View>
 
+        <Text style={[styles.label, theme === 'dark' ? styles.darkText : null, { marginTop: 16 }]}>{t('language.selectLanguage')}</Text>
+        <View style={[styles.languageContainer, theme === 'dark' ? styles.darkLangContainer : null]}>
+          <Picker
+            selectedValue={currentLanguage}
+            style={[styles.picker, theme === 'dark' ? styles.darkPicker : null]}
+            onValueChange={(lang) => changeLanguage(lang)}
+          >
+            <Picker.Item label="🇬🇧 English" value="en" />
+            <Picker.Item label="🇮🇳 हिंदी" value="hi" />
+            <Picker.Item label="🇮🇳 मराठी" value="mr" />
+            <Picker.Item label="🇮🇳 ગુજરાતી" value="gu" />
+          </Picker>
+        </View>
+
         <TouchableOpacity style={styles.saveButton} onPress={saveProfile}>
-          <Text style={styles.saveText}>Save Profile</Text>
+          <Text style={styles.saveText}>{t('common.save')} {t('common.profile')}</Text>
         </TouchableOpacity>
-      </View>
+        </View>
+      </ScrollView>
 
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Text style={styles.logoutText}>Logout</Text>
+        <Text style={styles.logoutText}>{t('common.logout')}</Text>
       </TouchableOpacity>
 
       <Modal visible={modalVisible} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, theme === 'dark' ? styles.darkCard : null]}>
-            <Text style={[styles.modalTitle, theme === 'dark' ? styles.darkText : null]}>Select Crop</Text>
+            <Text style={[styles.modalTitle, theme === 'dark' ? styles.darkText : null]}>{t('crops.selectCrop')}</Text>
             <ScrollView>
               {CROPS.filter((crop) => !crops.includes(crop)).map((crop) => (
                 <TouchableOpacity key={crop} onPress={() => selectCrop(crop)} style={styles.cropOption}>
-                  <Text style={[styles.cropOptionText, theme === 'dark' ? styles.darkText : null]}>{crop}</Text>
+                  <Text style={[styles.cropOptionText, theme === 'dark' ? styles.darkText : null]}>{t(`crops.${crop}`)}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
             <TouchableOpacity style={styles.modalClose} onPress={() => setModalVisible(false)}>
-              <Text style={styles.modalCloseText}>Close</Text>
+              <Text style={styles.modalCloseText}>{t('common.cancel')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -192,6 +219,7 @@ export default function ProfileScreen({ navigation, onLogout }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F5F5', padding: 20 },
   title: { fontSize: 24, fontWeight: 'bold', color: '#4CAF50', textAlign: 'center', marginBottom: 20 },
+  cardScroll: { flex: 1, borderRadius: 10, marginBottom: 10 },
   card: { backgroundColor: '#FFF', padding: 16, borderRadius: 10, elevation: 2 },
   label: { fontWeight: 'bold', fontSize: 16, marginTop: 10 },
   value: { fontSize: 16, color: '#333', marginTop: 5 },
@@ -213,6 +241,10 @@ const styles = StyleSheet.create({
   modalClose: { marginTop: 12, alignItems: 'center' },
   modalCloseText: { color: '#2196F3' },
   themeRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
+  languageContainer: { backgroundColor: '#FFF', borderRadius: 8, borderWidth: 1, borderColor: '#DDD', marginTop: 10 },
+  darkLangContainer: { backgroundColor: '#2A2A2A', borderColor: '#444' },
+  picker: { height: 50, color: '#000' },
+  darkPicker: { color: '#FFF' },
   darkBg: { backgroundColor: '#121212' },
   darkCard: { backgroundColor: '#1E1E1E' },
   darkText: { color: '#FFF' },

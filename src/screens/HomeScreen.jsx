@@ -1,23 +1,25 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
+import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { auth } from '../config/firebase';
 
 export default function HomeScreen({ navigation }) {
-  const features = [
-    { title: 'Crop Disease Detection', icon: 'leaf-outline', screen: 'DiseaseDetection', color: '#4CAF50' },
-    { title: 'Weather & Alerts', icon: 'cloud-outline', screen: 'Weather', color: '#2196F3' },
-    { title: 'Crop Recommendations', icon: 'bulb-outline', screen: 'CropSuggest', color: '#FF9800' },
-    { title: 'Farmer Forum', icon: 'chatbubbles-outline', screen: 'ChatSelector', color: '#9C27B0' }
-  ];
-
   const { theme } = useThemeNW();
+  const { t } = useTranslation();
+
+  const features = [
+    { titleKey: 'features.cropDetection', icon: 'leaf-outline', screen: 'DiseaseDetection', color: '#4CAF50' },
+    { titleKey: 'features.weather', icon: 'cloud-outline', screen: 'Weather', color: '#2196F3' },
+    { titleKey: 'features.cropSuggestions', icon: 'bulb-outline', screen: 'CropSuggest', color: '#FF9800' },
+    { titleKey: 'features.forum', icon: 'chatbubbles-outline', screen: 'ChatSelector', color: '#9C27B0' }
+  ];
 
   return (
     <ScrollView style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
       <View style={[styles.header, theme === 'dark' ? styles.darkHeader : null]}>
-        <Text style={[styles.greeting, theme === 'dark' ? styles.darkText : null]}>Welcome, {auth.currentUser?.displayName || 'Farmer'}!</Text>
+        <Text style={[styles.greeting, theme === 'dark' ? styles.darkText : null]}>{t('screen.home.welcome', { name: auth.currentUser?.displayName || t('screen.home.farmer') })}</Text>
         <TouchableOpacity onPress={() => navigation.navigate('Profile')}>
           <Ionicons name="person-circle-outline" size={40} color={theme === 'dark' ? '#FFF' : '#4CAF50'} />
         </TouchableOpacity>
@@ -31,7 +33,7 @@ export default function HomeScreen({ navigation }) {
             onPress={() => navigation.navigate(feature.screen)}
           >
             <Ionicons name={feature.icon} size={50} color={feature.color} />
-            <Text style={[styles.featureTitle, theme === 'dark' ? styles.darkText : null]}>{feature.title}</Text>
+            <Text style={[styles.featureTitle, theme === 'dark' ? styles.darkText : null]}>{t(feature.titleKey)}</Text>
           </TouchableOpacity>
         ))}
       </View>

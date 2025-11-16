@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { Picker } from '@react-native-picker/picker';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { ref, set } from 'firebase/database';
 import { auth, database } from '../config/firebase';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
+import { useTranslation } from 'react-i18next';
+import { setAppLanguage } from '../i18n';
 
 export default function RegisterScreen({ navigation }) {
   const { theme } = useThemeNW();
+  const { t, i18n } = useTranslation();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [region, setRegion] = useState('');
   const [loading, setLoading] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState(i18n.language || 'en');
 
   const handleRegister = async () => {
     if (!name || !email || !password) {
-      Alert.alert('Error', 'Please fill in all required fields');
+      Alert.alert(t('common.error'), t('auth.pleaseEnterAllFields'));
       return;
     }
 
@@ -32,16 +37,16 @@ export default function RegisterScreen({ navigation }) {
       await set(ref(database, `users/${user.uid}`), {
         name,
         email,
-        region: region || 'Not specified',
+        region: region || t('common.notSpecified'),
         createdAt: new Date().toISOString(),
       });
 
-      Alert.alert('Success', 'Account created successfully!');
+      Alert.alert(t('common.success'), t('auth.registerSuccess'));
 
       // Navigate to Login screen after registration
       navigation.replace('Login');
     } catch (error) {
-      Alert.alert('Registration Failed', error.message);
+      Alert.alert(t('auth.registerFailed'), error.message);
     } finally {
       setLoading(false);
     }
@@ -49,12 +54,30 @@ export default function RegisterScreen({ navigation }) {
 
   return (
     <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
-      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>Create Account</Text>
+      {/* Language Selection Dropdown */}
+      <View style={[styles.languageContainer, theme === 'dark' ? styles.darkLangContainer : null]}>
+        <Text style={[styles.languageLabel, theme === 'dark' ? styles.darkText : null]}>{t('language.selectLanguage')}</Text>
+        <Picker
+          selectedValue={selectedLanguage}
+          style={[styles.picker, theme === 'dark' ? styles.darkPicker : null]}
+          onValueChange={(lang) => {
+            setSelectedLanguage(lang);
+            setAppLanguage(lang);
+          }}
+        >
+          <Picker.Item label="🇬🇧 English" value="en" />
+          <Picker.Item label="🇮🇳 हिंदी" value="hi" />
+          <Picker.Item label="🇮🇳 मराठी" value="mr" />
+          <Picker.Item label="🇮🇳 ગુજરાતી" value="gu" />
+        </Picker>
+      </View>
 
-      <TextInput style={[styles.input, theme === 'dark' ? styles.darkInput : null]} placeholder="Full Name *" placeholderTextColor={theme === 'dark' ? '#999' : '#999'} value={name} onChangeText={setName} />
+      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>{t('auth.register')}</Text>
+
+      <TextInput style={[styles.input, theme === 'dark' ? styles.darkInput : null]} placeholder={t('common.name')} placeholderTextColor={theme === 'dark' ? '#999' : '#999'} value={name} onChangeText={setName} />
       <TextInput
         style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
-        placeholder="Email *"
+        placeholder={t('common.email')}
         placeholderTextColor={theme === 'dark' ? '#999' : '#999'}
         value={email}
         onChangeText={setEmail}
@@ -63,7 +86,7 @@ export default function RegisterScreen({ navigation }) {
       />
       <TextInput
         style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
-        placeholder="Password *"
+        placeholder={t('common.password')}
         placeholderTextColor={theme === 'dark' ? '#999' : '#999'}
         value={password}
         onChangeText={setPassword}
@@ -72,18 +95,18 @@ export default function RegisterScreen({ navigation }) {
       />
       <TextInput
         style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
-        placeholder="Region (e.g., Maharashtra, Punjab)"
+        placeholder={t('crops.region')}
         placeholderTextColor={theme === 'dark' ? '#999' : '#999'}
         value={region}
         onChangeText={setRegion}
       />
 
       <TouchableOpacity style={styles.button} onPress={handleRegister} disabled={loading}>
-        <Text style={styles.buttonText}>{loading ? 'Creating Account...' : 'Register'}</Text>
+        <Text style={styles.buttonText}>{loading ? t('auth.creatingAccount') : t('auth.register')}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => navigation.goBack()}>
-        <Text style={styles.link}>Already have an account? Login</Text>
+        <Text style={styles.link}>{t('auth.alreadyHaveAccount')}</Text>
       </TouchableOpacity>
     </View>
   );
@@ -91,6 +114,11 @@ export default function RegisterScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: '#F5F5F5' },
+  languageContainer: { marginBottom: 30, backgroundColor: '#FFF', borderRadius: 8, borderWidth: 1, borderColor: '#DDD' },
+  darkLangContainer: { backgroundColor: '#2A2A2A', borderColor: '#444' },
+  languageLabel: { fontSize: 14, color: '#333', paddingHorizontal: 12, paddingTop: 10, fontWeight: '600' },
+  picker: { height: 50, color: '#000' },
+  darkPicker: { color: '#FFF' },
   title: { fontSize: 28, fontWeight: 'bold', color: '#4CAF50', textAlign: 'center', marginBottom: 30 },
   input: { backgroundColor: '#FFF', padding: 15, borderRadius: 8, marginBottom: 15, fontSize: 16 },
   button: { backgroundColor: '#4CAF50', padding: 15, borderRadius: 8, alignItems: 'center', marginTop: 10 },

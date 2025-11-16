@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, FlatList } from 'react-native';
 import { recommendCrops } from '../utils/cropRecommendations';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
+import { useTranslation } from 'react-i18next';
 
 export default function CropSuggestScreen() {
   const { theme } = useThemeNW();
+  const { t } = useTranslation();
   const [region, setRegion] = useState('');
   const [recommendations, setRecommendations] = useState([]);
 
@@ -16,16 +18,16 @@ export default function CropSuggestScreen() {
 
   return (
     <View style={[styles.container, theme === 'dark' ? styles.darkBg : null]}>
-      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>Crop Recommendations</Text>
+      <Text style={[styles.title, theme === 'dark' ? styles.darkText : null]}>{t('screen.cropRecommend.title')}</Text>
       <TextInput
         style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
-        placeholder="Enter your region (e.g., Maharashtra)"
+        placeholder={t('screen.cropRecommend.regionPlaceholder')}
         placeholderTextColor={theme === 'dark' ? '#999' : '#999'}
         value={region}
         onChangeText={setRegion}
       />
       <TouchableOpacity style={styles.button} onPress={handleRecommend}>
-        <Text style={styles.buttonText}>Get Recommendations</Text>
+        <Text style={styles.buttonText}>{t('screen.cropRecommend.getRecommendations')}</Text>
       </TouchableOpacity>
 
       <FlatList
@@ -33,7 +35,7 @@ export default function CropSuggestScreen() {
         keyExtractor={(item, idx) => String(idx)}
         renderItem={({ item }) => (
           <View style={[styles.card, theme === 'dark' ? styles.darkCard : null]}>
-            <Text style={[styles.cropName, theme === 'dark' ? styles.darkText : null]}>{item}</Text>
+            <Text style={[styles.cropName, theme === 'dark' ? styles.darkText : null]}>{t(`crops.${item}`)}</Text>
           </View>
         )}
       />

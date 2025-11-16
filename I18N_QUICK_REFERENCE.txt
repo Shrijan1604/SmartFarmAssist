@@ -1,0 +1,142 @@
+// ========================================
+// i18n Quick Reference Card
+// ========================================
+
+// 1. IMPORT IN YOUR SCREEN
+import { useTranslation } from 'react-i18next';
+import { setAppLanguage } from '../i18n';
+
+// 2. INSIDE COMPONENT
+export default function MyScreen() {
+  const { t } = useTranslation();
+
+  // 3. BASIC USAGE - Display translated text
+  <Text>{t('common.welcome')}</Text>
+
+  // 4. WITH INTERPOLATION - Dynamic values
+  <Text>{t('home.greetingMorning', { name: 'John' })}</Text>
+
+  // 5. LANGUAGE SWITCHING
+  <TouchableOpacity onPress={() => setAppLanguage('en')}>
+    <Text>English</Text>
+  </TouchableOpacity>
+
+  <TouchableOpacity onPress={() => setAppLanguage('hi')}>
+    <Text>हिंदी</Text>
+  </TouchableOpacity>
+}
+
+// 6. KEY STRUCTURE IN JSON
+// en.json and hi.json should have matching keys:
+{
+  "section": {
+    "key": "English text",
+    "interpolated": "Hello {{name}}"
+  }
+}
+
+// 7. CURRENT LANGUAGE
+import { getCurrentLanguage } from '../i18n';
+const lang = getCurrentLanguage(); // 'en' or 'hi'
+
+// 8. TRANSLATION JSON EXAMPLES
+
+// en.json
+{
+  "common": {
+    "welcome": "Welcome",
+    "logout": "Logout"
+  },
+  "home": {
+    "greetingMorning": "Good Morning, {{name}}",
+    "dashboard": "Dashboard"
+  },
+  "auth": {
+    "loginFailed": "Login Failed",
+    "registerSuccess": "Account created successfully!"
+  }
+}
+
+// hi.json (MUST have same keys!)
+{
+  "common": {
+    "welcome": "स्वागत है",
+    "logout": "लॉगआउट"
+  },
+  "home": {
+    "greetingMorning": "सुप्रभात, {{name}}",
+    "dashboard": "डैशबोर्ड"
+  },
+  "auth": {
+    "loginFailed": "लॉगिन विफल",
+    "registerSuccess": "खाता सफलतापूर्वक बनाया गया!"
+  }
+}
+
+// 9. MIGRATE A SCREEN STEP-BY-STEP
+// OLD CODE:
+<Text>Welcome</Text>
+<Text>Hello {{name}}</Text>
+<TouchableOpacity onPress={...}>
+  <Text>Login</Text>
+</TouchableOpacity>
+
+// NEW CODE:
+import { useTranslation } from 'react-i18next';
+export default function LoginScreen() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Text>{t('common.welcome')}</Text>
+      <Text>{t('home.greetingMorning', { name: 'John' })}</Text>
+      <TouchableOpacity onPress={...}>
+        <Text>{t('auth.login')}</Text>
+      </TouchableOpacity>
+    </>
+  );
+}
+
+// 10. TESTING LANGUAGE SWITCH
+// 1. npm start
+// 2. Open app → Home screen
+// 3. Tap "English" or "हिंदी" button
+// 4. All text should change
+// 5. Kill app and restart
+// 6. Check if language persisted ✓
+
+// ========================================
+// COMMANDS
+// ========================================
+
+// Install
+npm install i18next react-i18next react-native-localize
+
+// Run app
+npm start
+
+// Auto-convert strings (preview)
+node scripts/codemod-i18n.js --dry-run
+
+// Auto-convert strings (apply)
+node scripts/codemod-i18n.js --apply
+
+// Generate mapping CSV
+node scripts/codemod-i18n.js --apply --output conversions.csv
+
+// ========================================
+// KEY POINTS
+// ========================================
+
+// ✅ DO:
+// - Use dot notation for nested keys: 'auth.loginFailed'
+// - Add keys to BOTH en.json and hi.json
+// - Use {{var}} syntax for interpolation in JSON
+// - Call t('key', { var: value }) when using variables
+// - Test language switching after each screen migration
+
+// ❌ DON'T:
+// - Mix hardcoded strings and t() calls in one file
+// - Forget to add keys to hi.json (or en.json)
+// - Use concatenation: t('hello') + name (use interpolation instead)
+// - Commit files without testing language switch
+// - Create keys without namespace (use section.key format)

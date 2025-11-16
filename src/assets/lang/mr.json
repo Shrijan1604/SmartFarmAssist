@@ -1,11 +1,162 @@
 {
-    "welcome": "स्वा गत आहे",
-    "login": "लॉ गि न",
-    "register": "नों दणी ",
-    "email": "ईमेल",
-    "password": "पा सवर्ड",
-    "cropDetection": "पी क रो ग ओळख",
-    "weather": "हवा मा न आणि सूचसूना ",
-    "cropSuggestions": "पी क शि फा रसी ",
-    "forum": "शेतकरी मंचमं "
+    "common": {
+        "welcome": "SmartFarm Assist मध्ये आपलाकडे स्वागत आहे",
+        "appName": "SmartFarm Assist",
+        "email": "ईमेल",
+        "password": "पासवर्ड",
+        "name": "नाव",
+        "logout": "लॉगआउट",
+        "profile": "प्रोफाइल",
+        "cancel": "रद्द करा",
+        "delete": "हटवा",
+        "save": "सेव करा",
+        "edit": "संपादित करा",
+        "error": "त्रुटी",
+        "success": "यशस्वी",
+        "note": "नोट",
+        "saved": "सेव केले",
+        "profileUpdated": "प्रोफाइल अपडेट झाली"
+    },
+    "anonymous": "अनाम",
+    "notSpecified": "निर्दिष्ट नाही",
+    "auth": {
+        "login": "लॉगिन",
+        "register": "नोंदणी करा",
+        "dontHaveAccount": "खाता नाही? नोंदणी करा",
+        "alreadyHaveAccount": "आधीच खाता आहे? लॉगिन करा",
+        "loginFailed": "लॉगिन अयशस्वी",
+        "registerSuccess": "खाता यशस्वीरित्या तयार झाला!",
+        "pleaseEnterAllFields": "कृपया सर्व क्षेत्र भरा",
+        "registerFailed": "नोंदणी अयशस्वी",
+        "loggingIn": "लॉगिन होत आहे...",
+        "creatingAccount": "खाता तयार होत आहे...",
+        "empoweringFarmers": "शेतकऱ्यांना AI द्वारे सक्षम करणे"
+    },
+    "home": {
+        "greetingMorning": "सुप्रभात, {{name}}",
+        "greetingAfternoon": "शुभ दोपहर, {{name}}",
+        "greetingEvening": "शुभ संध्या, {{name}}",
+        "dashboard": "डॅशबोर्ड",
+        "features": "वैशिष्ट्ये"
+    },
+    "features": {
+        "cropDetection": "पीक रोग शोध",
+        "weather": "हवामान आणि सतर्कता",
+        "cropSuggestions": "पीक शिफारशी",
+        "forum": "शेतकरी मंच",
+        "diseaseDetectionDesc": "AI वापरून पीक रोगांचा शोध घ्या",
+        "weatherDesc": "रीअल-टाइम हवामान आणि सतर्कता",
+        "suggestionsDesc": "पीक शिफारशी मिळवा",
+        "forumDesc": "इतर शेतकऱ्यांशी जुळा"
+    },
+    "forum": {
+        "selectChatRoom": "चॅट रूम निवडा",
+        "hindiChat": "हिंदी चॅट",
+        "englishChat": "इंग्रजी चॅट",
+        "marathiChat": "मराठी चॅट",
+        "typeMessage": "संदेश टाइप करा...",
+        "messageDeleted": "संदेश हटवला",
+        "deleteConfirm": "हा संदेश हटवायचा?",
+        "send": "पाठवा",
+        "noMessages": "अजून कोणताही संदेश नाही"
+    },
+    "weather": {
+        "fetchingWeather": "हवामान डेटा मिळवत आहे...",
+        "currentWeather": "वर्तमान हवामान",
+        "humidity": "आर्द्रता",
+        "windSpeed": "वाऱ्याचा वेग",
+        "weatherAlerts": "हवामान सतर्कता",
+        "alerts": {
+            "extremeHeat": "अत्यंत उष्णता चेतावणी",
+            "coldWave": "थंड लहरी सतर्कता",
+            "highWind": "उच्च वाऱ्याची चेतावणी"
+        },
+        "failedFetch": "हवामान डेटा मिळवणे अयशस्वी"
+    },
+    "crops": {
+        "myCrops": "माझी पिके",
+        "addCrop": "पीक जोडा",
+        "removeCrop": "पीक हटवा",
+        "removeCropConfirm": "तुम्हाला या पीकास हटवायचे आहे?",
+        "noCropsAdded": "अजून कोणतीही पीक जोडली नाही",
+        "cropAlreadyAdded": "पीक आधीच जोडली आहे",
+        "selectCrop": "पीक निवडा",
+        "cropRecommendations": "पीक सुचवा",
+        "region": "क्षेत्र"
+    },
+    "theme": {
+        "darkMode": "काळा मोड",
+        "lightMode": "हलका मोड"
+    },
+    "language": {
+        "selectLanguage": "भाषा निवडा",
+        "english": "English",
+        "hindi": "हिंदी",
+        "marathi": "मराठी",
+        "englishShort": "EN",
+        "hindiShort": "हिंदी",
+        "marathiShort": "MR"
+    },
+    "navigation": {
+        "home": "घर",
+        "profile": "प्रोफाइल"
+    },
+    "screen": {
+        "home": {
+            "welcome": "स्वागत आहे, {{name}}!",
+            "farmer": "शेतकरी"
+        },
+        "cropRecommend": {
+            "title": "पीक शिफारशी",
+            "regionPlaceholder": "आपला क्षेत्र प्रविष्ट करा (उदा: महाराष्ट्र)",
+            "getRecommendations": "शिफारशी मिळवा"
+        },
+        "weather": {
+            "fetchingWeather": "हवामान डेटा मिळवत आहे...",
+            "locationDenied": "स्थान परवानगी नाकारली",
+            "failedFetch": "हवामान डेटा मिळवणे अयशस्वी.",
+            "weatherAlerts": "⚠ हवामान सतर्कता",
+            "humidity": "आर्द्रता",
+            "wind": "वाऱ्याचा वेग"
+        }
+    },
+    "crops": {
+        "apple": "सेब",
+        "banana": "केळी",
+        "blackgram": "काळी दाळ",
+        "blueberry": "ब्लूबेरी",
+        "cherry": "चेरी",
+        "chickpea": "हरभरा",
+        "coconut": "नारियल",
+        "coffee": "कॉफी",
+        "corn": "मक्का",
+        "cotton": "कपास",
+        "grape": "द्राक्ष",
+        "grapes": "द्राक्ष",
+        "jute": "वरगुळ",
+        "kidneybeans": "राजमा",
+        "lentil": "मसूर",
+        "maize": "मक्का",
+        "mango": "आम",
+        "mothbeans": "मठी",
+        "mungbean": "मूग",
+        "muskmelon": "खरबूज",
+        "orange": "संत्रा",
+        "papaya": "पपई",
+        "peach": "आड",
+        "pepper": "मिरची",
+        "pigeonpeas": "अरहर",
+        "pomegranate": "डाळिंब",
+        "potato": "बटाटा",
+        "raspberry": "रास्पबेरी",
+        "rice": "तांदूळ",
+        "wheat": "गहू",
+        "millets": "बाजरा",
+        "mustard": "सरळ",
+        "soyabean": "सोयाबीन",
+        "squash": "स्क्वॅश",
+        "strawberry": "स्ट्रॉबेरी",
+        "tomato": "टमाटो",
+        "watermelon": "तरबूज"
+    }
 }

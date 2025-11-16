@@ -35,8 +35,9 @@ const getWeatherIcon = (condition) => {
 
 const checkAlerts = (data) => {
   const alerts = [];
-  if (data.main.temp > 40) alerts.push('Extreme heat warning');
-  if (data.main.temp < 5) alerts.push('Cold wave alert');
-  if (data.wind.speed > 30) alerts.push('High wind warning');
+  // Push translation keys so UI can localize alerts
+  if (data.main.temp > 40) alerts.push('weather.alerts.extremeHeat');
+  if (data.main.temp < 5) alerts.push('weather.alerts.coldWave');
+  if (data.wind.speed > 30) alerts.push('weather.alerts.highWind');
   return alerts;
 };

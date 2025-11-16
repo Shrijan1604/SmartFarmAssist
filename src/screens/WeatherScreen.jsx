@@ -4,9 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { WEATHER_API_KEY } from '@env';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
+import { useTranslation } from 'react-i18next';
 
 export default function WeatherScreen() {
   const { theme } = useThemeNW();
+  const { t } = useTranslation();
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -18,7 +20,7 @@ export default function WeatherScreen() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        alert('Location permission denied');
+        alert(t('screen.weather.locationDenied'));
         setLoading(false);
         return;
       }
@@ -46,7 +48,7 @@ export default function WeatherScreen() {
       setWeather(weatherData);
     } catch (error) {
       console.error('Weather fetch error:', error);
-      alert('Failed to fetch weather data.');
+      alert(t('screen.weather.failedFetch'));
     } finally {
       setLoading(false);
     }
@@ -68,7 +70,7 @@ export default function WeatherScreen() {
     return (
       <View style={[styles.centered, theme === 'dark' ? styles.darkBg : null]}>
         <ActivityIndicator size="large" color="#4CAF50" />
-        <Text style={[styles.loadingText, theme === 'dark' ? styles.darkText : null]}>Fetching weather data...</Text>
+        <Text style={[styles.loadingText, theme === 'dark' ? styles.darkText : null]}>{t('screen.weather.fetchingWeather')}</Text>
       </View>
     );
   }
@@ -87,19 +89,19 @@ export default function WeatherScreen() {
           <View style={[styles.details, theme === 'dark' ? styles.darkCard : null]}>
             <View style={styles.detailItem}>
               <Ionicons name="water-outline" size={24} color="#2196F3" />
-              <Text style={[styles.detailText, theme === 'dark' ? styles.darkText : null]}>Humidity: {weather.humidity}%</Text>
+              <Text style={[styles.detailText, theme === 'dark' ? styles.darkText : null]}>{t('screen.weather.humidity')}: {weather.humidity}%</Text>
             </View>
             <View style={styles.detailItem}>
               <Ionicons name="speedometer-outline" size={24} color="#FF9800" />
-              <Text style={[styles.detailText, theme === 'dark' ? styles.darkText : null]}>Wind: {weather.windSpeed} km/h</Text>
+              <Text style={[styles.detailText, theme === 'dark' ? styles.darkText : null]}>{t('screen.weather.wind')}: {weather.windSpeed} km/h</Text>
             </View>
           </View>
 
           {weather.alerts && weather.alerts.length > 0 && (
             <View style={[styles.alertsContainer, theme === 'dark' ? styles.darkAlertContainer : null]}>
-              <Text style={[styles.alertTitle, theme === 'dark' ? styles.darkText : null]}>⚠ Weather Alerts</Text>
+              <Text style={[styles.alertTitle, theme === 'dark' ? styles.darkText : null]}>{t('screen.weather.weatherAlerts')}</Text>
               {weather.alerts.map((alert, index) => (
-                <Text key={index} style={[styles.alertText, theme === 'dark' ? styles.darkAlertText : null]}>{alert}</Text>
+                <Text key={index} style={[styles.alertText, theme === 'dark' ? styles.darkAlertText : null]}>{t(alert)}</Text>
               ))}
             </View>
           )}

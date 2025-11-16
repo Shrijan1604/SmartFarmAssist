@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Alert, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
+import { useTranslation } from 'react-i18next';
 import { ref, push, onValue, remove } from 'firebase/database';
 import { db, auth } from '../config/firebase';
 
@@ -12,6 +13,7 @@ export default function ForumScreen({ route }) {
   const [newMessage, setNewMessage] = useState('');
   const insets = useSafeAreaInsets();
   const { theme } = useThemeNW();
+  const { t } = useTranslation();
 
   useEffect(() => {
     const messagesRef = ref(db, `forum/${roomId}/messages`);
@@ -32,7 +34,7 @@ export default function ForumScreen({ route }) {
     const messagesRef = ref(db, `forum/${roomId}/messages`);
     await push(messagesRef, {
       text: newMessage,
-      sender: auth.currentUser?.displayName || 'Anonymous',
+      sender: auth.currentUser?.displayName || t('common.anonymous'),
       userId: auth.currentUser?.uid,
       timestamp: Date.now()
     });
@@ -63,9 +65,9 @@ export default function ForumScreen({ route }) {
                 activeOpacity={0.85}
                 onLongPress={() => {
                   if (!isMine) return;
-                  Alert.alert('Delete message', 'Do you want to delete this message?', [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Delete', style: 'destructive', onPress: () => deleteMessage(item.id, item.userId) }
+                  Alert.alert(t('forum.deleteConfirm'), '', [
+                    { text: t('common.cancel'), style: 'cancel' },
+                    { text: t('common.delete'), style: 'destructive', onPress: () => deleteMessage(item.id, item.userId) }
                   ]);
                 }}
                 style={bubbleStyle}
@@ -85,11 +87,11 @@ export default function ForumScreen({ route }) {
           style={[styles.input, theme === 'dark' ? styles.darkInput : null]}
           value={newMessage}
           onChangeText={setNewMessage}
-          placeholder="Type your message..."
+          placeholder={t('forum.typeMessage')}
           placeholderTextColor={theme === 'dark' ? '#CCC' : '#666'}
         />
         <TouchableOpacity style={styles.sendButton} onPress={sendMessage}>
-          <Text style={styles.sendButtonText}>Send</Text>
+          <Text style={styles.sendButtonText}>{t('forum.send')}</Text>
         </TouchableOpacity>
       </View>
     </View>

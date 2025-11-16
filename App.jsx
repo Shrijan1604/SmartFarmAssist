@@ -5,6 +5,7 @@ import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/
 import { createStackNavigator } from '@react-navigation/stack';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './src/config/firebase';
+import { initializeI18n } from './src/i18n';
 
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
@@ -13,7 +14,7 @@ import WeatherScreen from './src/screens/WeatherScreen';
 import CropSuggestScreen from './src/screens/CropSuggestScreen';
 import ForumScreen from './src/screens/ForumScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
-import ChatSelectorScreen from './src/screens/ChatSelectorScreen';  // import selector screen
+import ChatSelectorScreen from './src/screens/ChatSelectorScreen';
 import { ThemeProviderNW, useThemeNW } from './src/context/ThemeContextNativeWind';
 
 const Stack = createStackNavigator();
@@ -21,6 +22,21 @@ const Stack = createStackNavigator();
 export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [i18nReady, setI18nReady] = useState(false);
+
+  // Initialize i18n on app start
+  useEffect(() => {
+    const initialize = async () => {
+      try {
+        await initializeI18n();
+        setI18nReady(true);
+      } catch (e) {
+        console.error('Failed to initialize i18n:', e);
+        setI18nReady(true); // Proceed anyway with defaults
+      }
+    };
+    initialize();
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -38,7 +54,8 @@ export default function App() {
     }
   };
 
-  if (loading) return null;
+  // Wait for i18n and auth to initialize
+  if (loading || !i18nReady) return null;
 
   return (
     <ThemeProviderNW>
@@ -99,5 +116,3 @@ function ThemeConsumerApp(props) {
     </View>
   );
 }
-
-// ThemeContext is imported above
