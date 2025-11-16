@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking, Alert, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,8 @@ import policyTexts from './getPolicyInformation/policyTexts';
 
 export default function GovernmentPoliciesScreen({ navigation }) {
   const { theme } = useThemeNW();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
+  const [searchQuery, setSearchQuery] = useState('');
   
   // Get current language from i18n
   const currentLang = i18n.language.substring(0, 2).toLowerCase();
@@ -217,46 +218,76 @@ export default function GovernmentPoliciesScreen({ navigation }) {
     return { title, body };
   };
 
+  // Filter policies based on search query
+  const allPolicies = splitPolicies(policyTexts[langKey]);
+  const filteredPolicies = searchQuery.trim() === '' 
+    ? allPolicies 
+    : allPolicies.filter(policy => 
+        policy.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+
   return (
     <View style={[styles.container, theme === 'dark' ? styles.darkContainer : null]}>
+      {/* Search Bar */}
+      <View style={[styles.searchContainer, theme === 'dark' ? styles.darkSearchContainer : null]}>
+        <Ionicons name="search" size={20} color={theme === 'dark' ? '#AAA' : '#999'} style={{ marginRight: 8 }} />
+        <TextInput
+          style={[styles.searchInput, theme === 'dark' ? styles.darkSearchInput : null]}
+          placeholder={t('search')}
+          placeholderTextColor={theme === 'dark' ? '#777' : '#999'}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+        {searchQuery.trim() !== '' && (
+          <TouchableOpacity onPress={() => setSearchQuery('')} style={{ marginLeft: 8 }}>
+            <Ionicons name="close-circle" size={20} color={theme === 'dark' ? '#AAA' : '#999'} />
+          </TouchableOpacity>
+        )}
+      </View>
 
       <ScrollView style={[styles.contentWrap, theme === 'dark' ? styles.darkBg : null]} contentContainerStyle={{ padding: 16 }}>
         <View style={styles.formattedContent}>
-          {splitPolicies(policyTexts[langKey]).map((policyText, idx) => {
-            const { title, body } = extractTitleBody(policyText);
-            const isExpanded = !!expandedMap[idx];
-            return (
-              <View
-                key={`policy-card-${idx}`}
-                style={[
-                  styles.policyCard,
-                  theme === 'dark' ? styles.darkCard : styles.lightCard,
-                ]}
-              >
-                <TouchableOpacity
-                  onPress={() => toggleExpand(idx)}
-                  activeOpacity={0.8}
-                  style={[styles.cardHeader, theme === 'dark' ? styles.darkCardHeader : styles.lightCardHeader]}
+          {filteredPolicies.length === 0 ? (
+            <Text style={[styles.noResultsText, theme === 'dark' ? styles.darkText : null]}>
+              {t('noPoliciesFound') || 'No policies found'}
+            </Text>
+          ) : (
+            filteredPolicies.map((policyText, idx) => {
+              const { title, body } = extractTitleBody(policyText);
+              const isExpanded = !!expandedMap[idx];
+              return (
+                <View
+                  key={`policy-card-${idx}`}
+                  style={[
+                    styles.policyCard,
+                    theme === 'dark' ? styles.darkCard : styles.lightCard,
+                  ]}
                 >
-                  <Text style={[styles.cardTitle, theme === 'dark' ? styles.darkText : null]} numberOfLines={2}>
-                    {title}
-                  </Text>
-                  <Ionicons
-                    name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                    size={20}
-                    color={theme === 'dark' ? '#FFF' : '#333'}
-                    style={{ marginLeft: 8 }}
-                  />
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => toggleExpand(idx)}
+                    activeOpacity={0.8}
+                    style={[styles.cardHeader, theme === 'dark' ? styles.darkCardHeader : styles.lightCardHeader]}
+                  >
+                    <Text style={[styles.cardTitle, theme === 'dark' ? styles.darkText : null]} numberOfLines={2}>
+                      {title}
+                    </Text>
+                    <Ionicons
+                      name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                      size={24}
+                      color={theme === 'dark' ? '#81C784' : '#0B5F20'}
+                      style={{ marginLeft: 12, marginTop: 2, flexShrink: 0 }}
+                    />
+                  </TouchableOpacity>
 
-                {isExpanded && (
-                  <View style={styles.cardBody}>
-                    {parseFormattedText(body || policyText)}
-                  </View>
-                )}
-              </View>
-            );
-          })}
+                  {isExpanded && (
+                    <View style={[styles.cardBody, theme === 'dark' && { borderTopColor: '#333' }]}>
+                      {parseFormattedText(body || policyText)}
+                    </View>
+                  )}
+                </View>
+              );
+            })
+          )}
         </View>
       </ScrollView>
     </View>
@@ -267,6 +298,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F5F5' },
   darkContainer: { backgroundColor: '#121212' },
   darkBg: { backgroundColor: '#121212' },
+  searchContainer: { flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: '#FFF', borderBottomWidth: 1, borderBottomColor: '#E0E0E0' },
+  darkSearchContainer: { backgroundColor: '#1E1E1E', borderBottomColor: '#333' },
+  searchInput: { flex: 1, height: 40, fontSize: 14, color: '#333', backgroundColor: '#F5F5F5', borderRadius: 20, paddingHorizontal: 12, borderWidth: 1, borderColor: '#DDD' },
+  darkSearchInput: { backgroundColor: '#2A2A2A', color: '#FFF', borderColor: '#444' },
+  noResultsText: { textAlign: 'center', fontSize: 16, color: '#999', marginTop: 40 },
   header: { flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: '#FFF', elevation: 2 },
   darkHeader: { backgroundColor: '#1E1E1E' },
   backBtn: { marginRight: 8 },
@@ -281,14 +317,14 @@ const styles = StyleSheet.create({
   darkLangText: { color: '#FFF' },
   contentWrap: { flex: 1, backgroundColor: '#FFF' },
   formattedContent: { paddingVertical: 8 },
-  policyCard: { padding: 14, borderRadius: 10, marginBottom: 12 },
-  lightCard: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#EEE' },
-  darkCard: { backgroundColor: '#1E1E1E', borderWidth: 1, borderColor: '#2A2A2A' },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8 },
-  cardBody: { paddingTop: 6 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: '#0B5F20' },
+  policyCard: { padding: 14, borderRadius: 10, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  lightCard: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E0E0E0' },
+  darkCard: { backgroundColor: '#1E1E1E', borderWidth: 1, borderColor: '#333' },
+  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', paddingBottom: 0, paddingTop: 2, gap: 12 },
+  cardBody: { paddingTop: 12, marginTop: 8, borderTopWidth: 1, borderTopColor: '#E0E0E0' },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: '#0B5F20', flex: 1, lineHeight: 22 },
   lightCardHeader: {},
-  darkCardHeader: {},
+  darkCardHeader: { borderTopColor: '#333' },
   policyName: { fontSize: 20, fontWeight: '900', color: '#0B5F20', marginVertical: 14, marginTop: 20 },
   heading: { fontSize: 18, fontWeight: '900', color: '#1B5E20', marginVertical: 12, marginTop: 16 },
   subheading: { fontSize: 15, fontWeight: '800', color: '#2E7D32', marginVertical: 8, marginTop: 12 },

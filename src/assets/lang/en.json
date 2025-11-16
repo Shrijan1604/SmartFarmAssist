@@ -127,6 +127,8 @@
         "darkMode": "Dark Mode",
         "lightMode": "Light Mode"
     },
+    "search": "Search policies...",
+    "noPoliciesFound": "No policies found",
     "language": {
         "selectLanguage": "Select Language",
         "english": "English",

@@ -79,6 +79,8 @@
         "darkMode": "ડાર્ક મોડ",
         "lightMode": "લાઇટ મોડ"
     },
+    "search": "નીતિઓ શોધો...",
+    "noPoliciesFound": "કોઈ નીતિ મળી નથી",
     "language": {
         "selectLanguage": "ભાષા પસંદ કરો",
         "english": "English",

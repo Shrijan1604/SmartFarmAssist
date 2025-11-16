@@ -127,6 +127,8 @@
         "darkMode": "काळा मोड",
         "lightMode": "हलका मोड"
     },
+    "search": "धोरणे शोधा...",
+    "noPoliciesFound": "कोणतीही धोरण सापडली नाही",
     "language": {
         "selectLanguage": "भाषा निवडा",
         "english": "English",

@@ -127,6 +127,8 @@
         "darkMode": "डार्क मोड",
         "lightMode": "लाइट मोड"
     },
+    "search": "नीतियों को खोजें...",
+    "noPoliciesFound": "कोई नीति नहीं मिली",
     "language": {
         "selectLanguage": "भाषा चुनें",
         "english": "English",
