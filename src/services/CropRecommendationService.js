@@ -12,13 +12,14 @@ class CropRecommendationService {
   constructor() {
     this.labels = [];
     this.fallbackDefaults = [85, 42, 45, 27.0, 75.0, 6.5, 1000.0];
-    // Use single midpoint values instead of ranges
+    // Popular Indian soil types with illustrative average values (N,P,K in kg/ha equivalent; pH approximate)
+    // These are fixed representative midpoints for demo purposes.
     this.regionalSoilData = {
-      tropical:   { N: 80.0,  P: 37.5, K: 60.0,  pH: 6.0 },
-      subtropical:{ N: 95.0,  P: 42.5, K: 50.0,  pH: 6.5 },
-      arid:       { N: 110.0, P: 55.0, K: 42.5, pH: 7.5 },
-      temperate:  { N: 107.5, P: 60.0, K: 37.5, pH: 7.0 },
-      coastal:    { N: 72.5,  P: 32.5, K: 65.0,  pH: 5.5 },
+      alluvial: { N: 65.0, P: 30.0, K: 55.0, pH: 6.8 },
+      black:    { N: 80.0, P: 40.0, K: 70.0, pH: 7.5 },
+      red:      { N: 55.0, P: 25.0, K: 45.0, pH: 6.0 },
+      laterite: { N: 50.0, P: 20.0, K: 40.0, pH: 5.5 },
+      desert:   { N: 40.0, P: 15.0, K: 30.0, pH: 8.0 },
     };
   }
 
@@ -145,8 +146,8 @@ class CropRecommendationService {
   }
 
   /**
-   * Recommend crops using selected region (soil) and location weather for temp/humidity/rainfall.
-   * region: one of tropical|subtropical|arid|temperate|coastal
+   * Recommend crops using selected soil type and location weather for temp/humidity/rainfall.
+   * region: one of alluvial|black|red|laterite|desert
    */
   async recommendCrops(region, lat, lon, options = {}) {
     const { topK = 5, confidenceThreshold = 0.01 } = options;

@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, Alert, ScrollView, FlatList, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, Alert, ScrollView, FlatList, StyleSheet, TextInput } from 'react-native';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from '@react-native-picker/picker';
 import CropRecommendationService from '../services/CropRecommendationService';
 import { useColorScheme } from 'react-native';
+import { getWeatherData } from '../services/WeatherService';
 import { useThemeNW } from '../context/ThemeContextNativeWind';
 
 export default function CropSuggestScreen() {
@@ -23,7 +24,12 @@ export default function CropSuggestScreen() {
   const [weather, setWeather] = useState(null);
   const [selectedRegion, setSelectedRegion] = useState('');
   const [predictedCrops, setPredictedCrops] = useState([]);
-  const regionOptions = ['tropical', 'subtropical', 'arid', 'temperate', 'coastal'];
+  const [manualInput, setManualInput] = useState(false);
+  const [nVal, setNVal] = useState('');
+  const [pVal, setPVal] = useState('');
+  const [kVal, setKVal] = useState('');
+  const [phVal, setPhVal] = useState('');
+  const regionOptions = ['alluvial', 'black', 'red', 'laterite', 'desert'];
 
   useEffect(() => {
     const initializeModel = async () => {
@@ -79,12 +85,36 @@ export default function CropSuggestScreen() {
       setLoading(true);
       setError(null);
       setRecommendations([]);
-      if (!selectedRegion) {
-        Alert.alert('Region Required', 'Select a region before requesting recommendations.');
-        return;
+      if (manualInput) {
+        if (!nVal || !pVal || !kVal || !phVal) {
+          Alert.alert('Inputs Required', 'Enter N, P, K and pH values.');
+          return;
+        }
+        if (!useLocation || !location?.latitude || !location?.longitude) {
+          Alert.alert('Location Required', 'Tap "Use Current Location" to fetch weather.');
+          return;
+        }
+        const wx = await getWeatherData(location.latitude, location.longitude);
+        const features = [
+          parseFloat(nVal),
+          parseFloat(pVal),
+          parseFloat(kVal),
+          Number(wx?.temp ?? 27),
+          Number(wx?.humidity ?? 70),
+          parseFloat(phVal),
+          Number(wx?.rainfall ?? 200)
+        ];
+        const apiData = await CropRecommendationService._predictWithFeatures(features, 4);
+        const mapped = CropRecommendationService._toScreenResult(apiData, 'manual', 0.01);
+        setRecommendations(mapped.recommendations || []);
+      } else {
+        if (!selectedRegion) {
+          Alert.alert('Soil Required', 'Select a soil type before requesting recommendations.');
+          return;
+        }
+        const result = await CropRecommendationService.recommendCrops(selectedRegion, location?.latitude, location?.longitude);
+        setRecommendations(result.recommendations || []);
       }
-      const result = await CropRecommendationService.recommendCrops(selectedRegion, location?.latitude, location?.longitude);
-      setRecommendations(result.recommendations || []);
     } catch (err) {
       setError(err.message || 'Failed to get crop recommendations');
     } finally {
@@ -131,25 +161,82 @@ export default function CropSuggestScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Region Selection */}
-      <View style={styles.regionSelection}>
-        <Text style={styles.regionLabel}>
-          Region (Soil Profile)
-        </Text>
-        <View style={styles.regionPickerContainer}>
-          <Picker
-            selectedValue={selectedRegion}
-            onValueChange={(val) => setSelectedRegion(val)}
-            enabled={!loading}
-            style={styles.regionPicker}
-          >
-            <Picker.Item label="Select region" value="" />
-            {regionOptions.map(r => (
-              <Picker.Item key={r} label={r.charAt(0).toUpperCase()+r.slice(1)} value={r} />
-            ))}
-          </Picker>
-        </View>
+      {/* Soil Input Mode Switch */}
+      <View style={styles.modeSwitch}>
+        <TouchableOpacity
+          style={[styles.switchButton, !manualInput && styles.switchActive, isDarkMode && styles.switchDark]}
+          onPress={() => setManualInput(false)}
+        >
+          <Text style={[styles.switchText, !manualInput && styles.switchTextActive]}>Select Soil Type</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.switchButton, manualInput && styles.switchActive, isDarkMode && styles.switchDark]}
+          onPress={() => setManualInput(true)}
+        >
+          <Text style={[styles.switchText, manualInput && styles.switchTextActive]}>Enter N/P/K/pH</Text>
+        </TouchableOpacity>
       </View>
+
+      {/* Soil Selection / Manual Inputs */}
+      {!manualInput ? (
+        <View style={styles.regionSelection}>
+          <Text style={styles.regionLabel}>Soil Type</Text>
+          <View style={styles.regionPickerContainer}>
+            <Picker
+              selectedValue={selectedRegion}
+              onValueChange={(val) => setSelectedRegion(val)}
+              enabled={!loading}
+              style={styles.regionPicker}
+            >
+              <Picker.Item label="Select soil" value="" />
+              {regionOptions.map(r => (
+                <Picker.Item key={r} label={r.charAt(0).toUpperCase()+r.slice(1)} value={r} />
+              ))}
+            </Picker>
+          </View>
+        </View>
+      ) : (
+        <View style={styles.manualBox}>
+          <Text style={[styles.manualTitle, isDarkMode && styles.darkText]}>Manual Nutrient Inputs</Text>
+          <View style={styles.manualRow}>
+            <TextInput
+              style={[styles.input, isDarkMode && styles.darkInput]}
+              placeholder="N"
+              placeholderTextColor={isDarkMode ? '#9AA0A6' : '#888'}
+              keyboardType="numeric"
+              value={nVal}
+              onChangeText={setNVal}
+            />
+            <TextInput
+              style={[styles.input, isDarkMode && styles.darkInput]}
+              placeholder="P"
+              placeholderTextColor={isDarkMode ? '#9AA0A6' : '#888'}
+              keyboardType="numeric"
+              value={pVal}
+              onChangeText={setPVal}
+            />
+          </View>
+          <View style={styles.manualRow}>
+            <TextInput
+              style={[styles.input, isDarkMode && styles.darkInput]}
+              placeholder="K"
+              placeholderTextColor={isDarkMode ? '#9AA0A6' : '#888'}
+              keyboardType="numeric"
+              value={kVal}
+              onChangeText={setKVal}
+            />
+            <TextInput
+              style={[styles.input, isDarkMode && styles.darkInput]}
+              placeholder="pH"
+              placeholderTextColor={isDarkMode ? '#9AA0A6' : '#888'}
+              keyboardType="numeric"
+              value={phVal}
+              onChangeText={setPhVal}
+            />
+          </View>
+          <Text style={[styles.manualHint, isDarkMode && styles.darkSubText]}>Tip: Enable location to include live weather.</Text>
+        </View>
+      )}
 
       {/* Location Toggle */}
       <View style={styles.locationToggle}>
@@ -259,32 +346,9 @@ export default function CropSuggestScreen() {
         data={recommendations}
         scrollEnabled={false}
         keyExtractor={(item, idx) => `${item.crop}-${idx}`}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <View style={styles.recommendationItem}>
-            <View style={styles.recommendationHeader}>
-              <Text style={styles.recommendationCrop}>
-                {item.crop}
-              </Text>
-              <View style={styles.confidenceBadge}>
-                <Text style={styles.confidenceText}>
-                  {item.confidence}% 
-                </Text>
-              </View>
-            </View>
-            <View style={styles.confidenceBarContainer}>
-              <View
-                style={[
-                  styles.confidenceBar,
-                  { 
-                    width: `${Math.min(item.confidence, 100)}%`,
-                    backgroundColor: item.confidence >= 10 ? '#4CAF50' : '#FF9500'
-                  }
-                ]}
-              />
-            </View>
-            <Text style={styles.recommendationLabel}>
-              {item.confidence >= 10 ? 'Highly Recommended' : 'Moderate Match'}
-            </Text>
+            <Text style={styles.recommendationCrop}>{`${index + 1}. ${item.crop}`}</Text>
           </View>
         )}
         ListEmptyComponent={
@@ -332,6 +396,12 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 14, color: '#666', textAlign: 'center', marginBottom: 24, lineHeight: 20 },
   darkSubText: { color: '#AAA' },
   loadingText: { marginTop: 12, fontSize: 14, color: '#666' },
+  modeSwitch: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
+  switchButton: { flex: 1, paddingVertical: 10, marginHorizontal: 4, borderRadius: 8, borderWidth: 1, borderColor: '#DDD', backgroundColor: '#F3F4F6', alignItems: 'center' },
+  switchActive: { backgroundColor: '#4CAF50', borderColor: '#4CAF50' },
+  switchDark: { borderColor: '#333', backgroundColor: '#1F2937' },
+  switchText: { fontSize: 12, color: '#333', fontWeight: '600' },
+  switchTextActive: { color: '#FFF' },
   statusBanner: { backgroundColor: '#FFF', borderColor: '#E0E0E0', borderWidth: 1, borderRadius: 8, padding: 16, marginBottom: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statusText: { flex: 1, fontSize: 12, color: '#666' },
   checkServerButton: { backgroundColor: '#4CAF50', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12 },
@@ -340,6 +410,12 @@ const styles = StyleSheet.create({
   regionLabel: { fontSize: 12, fontWeight: 'semibold', color: '#333', marginBottom: 8 },
   regionPickerContainer: { backgroundColor: '#FFF', borderRadius: 8, borderColor: '#E0E0E0', borderWidth: 1 },
   regionPicker: { backgroundColor: '#FFF' },
+  manualBox: { backgroundColor: '#FFF', borderRadius: 8, borderColor: '#E0E0E0', borderWidth: 1, padding: 12, marginBottom: 16 },
+  manualTitle: { fontSize: 12, fontWeight: 'semibold', color: '#333', marginBottom: 8 },
+  manualRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  input: { flex: 1, borderWidth: 1, borderColor: '#DDD', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#FFF', color: '#111' },
+  darkInput: { backgroundColor: '#1E1E1E', color: '#FFF', borderColor: '#333' },
+  manualHint: { fontSize: 12 },
   locationToggle: { marginBottom: 16 },
   locationButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 16, borderWidth: 2 },
   locationButtonActive: { backgroundColor: '#4CAF50', borderColor: '#4CAF50' },
