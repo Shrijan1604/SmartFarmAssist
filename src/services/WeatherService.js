@@ -1,4 +1,5 @@
-const WEATHER_API_KEY = process.env.WEATHER_API_KEY;
+import { WEATHER_API_KEY } from '../config/constants';
+
 const BASE_URL = 'https://api.openweathermap.org/data/2.5';
 
 export const getWeatherData = async (lat, lon) => {

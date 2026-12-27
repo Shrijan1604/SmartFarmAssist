@@ -1,6 +1,6 @@
-import Constants from 'expo-constants'; 
+import Constants from 'expo-constants';
 
-import { API_BASE_URL as ENV_API_BASE_URL, WEATHER_API_KEY as ENV_WEATHER_API_KEY } from '@env';
+const extra = Constants.expoConfig?.extra || {};
 
-export const API_BASE_URL = ENV_API_BASE_URL || 'https://api.smartfarmassist.com';
-export const WEATHER_API_KEY = ENV_WEATHER_API_KEY;
+export const API_BASE_URL = extra.API_BASE_URL || 'https://api.smartfarmassist.com';
+export const WEATHER_API_KEY = extra.WEATHER_API_KEY;

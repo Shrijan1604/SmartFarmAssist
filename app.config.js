@@ -1,12 +1,12 @@
-import 'dotenv/config';
-
 export default ({ config }) => {
   return {
     ...config,
     extra: {
+      ...(config.extra || {}),
       eas: {
-        projectId: "cfa6a310-5476-4426-a260-7a1404b26f75", // Your real Expo project ID
+        projectId: "cfa6a310-5476-4426-a260-7a1404b26f75",
       },
+      API_BASE_URL: process.env.API_BASE_URL || 'https://api.smartfarmassist.com',
       FIREBASE_API_KEY: process.env.FIREBASE_API_KEY,
       FIREBASE_AUTH_DOMAIN: process.env.FIREBASE_AUTH_DOMAIN,
       FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID,

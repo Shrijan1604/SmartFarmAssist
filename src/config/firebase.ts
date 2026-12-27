@@ -18,7 +18,7 @@ const {
   FIREBASE_MESSAGING_SENDER_ID,
   FIREBASE_APP_ID,
   FIREBASE_DATABASE_URL,
-} = Constants.expoConfig.extra;
+} = Constants.expoConfig?.extra || {};
 
 
 const firebaseConfig = {
